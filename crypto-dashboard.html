@@ -698,6 +698,201 @@
     #coinsSection { grid-column: span 3; align-self: start; }
     #toolsSection { grid-column: span 3; align-self: start; }
   }
+  /* ---------- Task 9: liquid glass material pass ---------- */
+  :root {
+    --glass: rgba(255, 255, 255, 0.07);
+    --glass-strong: rgba(255, 255, 255, 0.10);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --glass-highlight: rgba(255, 255, 255, 0.22);
+    --gold-luminous: #f0c14b;
+    --text-primary: rgba(255, 255, 255, 0.92);
+    --text-secondary: rgba(255, 255, 255, 0.45);
+    --blur: 32px;
+    --radius: 24px;
+  }
+
+  /* atmosphere: charcoal mesh with a warm gold bloom + faint grain.
+     Fixed-position layer (not background-attachment) so the mesh covers the
+     viewport in real scroll AND in full-page captures. */
+  body { background: #0a0908; }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(1100px 750px at 88% -12%, rgba(240, 193, 75, 0.10), transparent 62%),
+      radial-gradient(900px 700px at -12% 32%, rgba(140, 105, 50, 0.07), transparent 60%),
+      linear-gradient(165deg, #161618 0%, #0c0c0d 48%, #0a0908 100%);
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  }
+
+  /* glass surface recipe: translucent fill, blur, hairline, specular rim, diffuse shadow */
+  .panel, .dash > .panel, .market-card, .form-card, .shelf, .topbar {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
+    backdrop-filter: blur(var(--blur)) saturate(140%);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius);
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+      0 18px 50px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Row-1 shelf: one continuous glass slab, three panes, thin internal dividers */
+  .shelf { display: grid; grid-template-columns: 5fr 4fr 3fr; padding: 6px; }
+  .shelf > * { padding: 24px; min-width: 0; }
+  .shelf > * + * { border-left: 1px solid var(--glass-border); }
+  .shelf .hero, .shelf .stats .stat, .shelf .mood-pane {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-radius: 0;
+  }
+  .shelf .hero { padding: 24px; }
+
+  /* floating glass capsule top bar */
+  .topbar {
+    position: sticky;
+    top: 10px;
+    margin: 10px auto 0;
+    width: calc(100% - 36px);
+    max-width: 1440px;
+    border-radius: 16px;
+    padding: 10px 16px;
+  }
+
+  /* typography: near-white values, faint labels, gold reserved for the hero figure */
+  .stat .value, .hold-grid .value, .metric .value, .mood-value { color: var(--text-primary); }
+  .stat .label, .section-head p, .metric .label, .market-note, .eyebrow { color: var(--text-secondary); }
+  .hero-price {
+    background: linear-gradient(180deg, #ffffff 35%, var(--gold-luminous) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* gold as light: frosted inactive pills, luminous gold glass active */
+  .coin-pill {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--glass-border);
+    color: var(--text-secondary);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .coin-pill.selected, .coin-pill[aria-pressed="true"] {
+    background: linear-gradient(180deg, rgba(240, 193, 75, 0.38), rgba(240, 193, 75, 0.16));
+    border-color: rgba(240, 193, 75, 0.55);
+    color: var(--text-primary);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 18px rgba(240, 193, 75, 0.22);
+  }
+
+  .btn-primary {
+    background: linear-gradient(180deg, #f6cf6b, #d9a83c);
+    color: #141414;
+    border: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 26px rgba(240, 193, 75, 0.28);
+  }
+  .btn-primary:hover { background: linear-gradient(180deg, #ffdb80, #e6b449); }
+
+  /* recessed glass segment for Buy/Sell */
+  .mode-toggle {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.5);
+  }
+  .mode-btn.selected {
+    background: linear-gradient(180deg, #f6cf6b, #d9a83c);
+    color: #141414;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 16px rgba(240, 193, 75, 0.3);
+  }
+
+  /* inset wells for inputs */
+  .field input, .field select, .search-row input[type="search"] {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+  .field input:focus, .field select:focus, .search-row input[type="search"]:focus {
+    border-color: rgba(240, 193, 75, 0.5);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(240, 193, 75, 0.15);
+  }
+
+  /* holdings selection: soft fill + left light bar, no thick gold frame */
+  .panel .hold-card.selected {
+    background: rgba(255, 255, 255, 0.06);
+    border: none;
+    box-shadow: inset 2px 0 0 var(--gold-luminous);
+  }
+
+  /* badges as gold glass, not flat mustard */
+  .badge {
+    background: linear-gradient(180deg, rgba(240, 193, 75, 0.4), rgba(240, 193, 75, 0.18));
+    border: 1px solid rgba(240, 193, 75, 0.5);
+    color: #f6cf6b;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+
+  /* charts etched into the glass */
+  .market-canvas { opacity: 0.75; }
+
+  /* hover: brightness lift + 1-2px translate */
+  .panel, .market-card, .form-card, .stat, .hold-card, .buy-row, .coin-pill, .mode-btn {
+    transition: transform 0.25s ease, filter 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+  }
+  .panel:hover, .market-card:hover, .form-card:hover { transform: translateY(-2px); filter: brightness(1.05); }
+
+  /* refresh shimmer while pressed */
+  @keyframes glass-shimmer {
+    from { background-position: -200% 0, 0 0; }
+    to { background-position: 200% 0, 0 0; }
+  }
+  .topbar-refresh:active {
+    background-image:
+      linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%),
+      linear-gradient(rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.05));
+    background-size: 200% 100%, 100% 100%;
+    animation: glass-shimmer 0.6s ease;
+  }
+
+  /* reveals: fade + blur settle, no big slide-ups */
+  .js .reveal {
+    opacity: 0;
+    filter: blur(6px);
+    transform: none;
+    transition: opacity 0.6s ease, filter 0.6s ease;
+  }
+  .js .reveal.in { opacity: 1; filter: blur(0); }
+
+  .quiet { font-size: 0.8rem; color: var(--text-secondary); }
+
+  /* grid shelf placement at desktop */
+  @media (min-width: 1200px) {
+    .shelf { grid-column: 1 / -1; }
+  }
+  @media (max-width: 1199px) {
+    .shelf { grid-template-columns: 1fr; }
+    .shelf > * + * { border-left: none; border-top: 1px solid var(--glass-border); }
+  }
+
+  /* contrast fallback when backdrop-filter is unsupported */
+  @supports not ((backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px))) {
+    .panel, .dash > .panel, .market-card, .form-card, .shelf, .topbar { background: rgba(20, 20, 20, 0.85); }
+  }
 </style>
 </head>
 <body>
@@ -709,7 +904,8 @@
 </header>
 
 <main class="dash">
-  <header class="hero reveal">
+  <div class="shelf reveal">
+  <header class="hero">
     <div class="glow" aria-hidden="true"></div>
     <div class="hero-inner">
       <p class="eyebrow"><span class="badge" id="heroBadge">₿</span><span id="heroCoinLabel">Bitcoin · Average purchase price</span></p>
@@ -736,27 +932,29 @@
     </div>
   </section>
 
+    <article class="market-card mood-pane" aria-label="Market mood">
+      <div class="market-head"><h3>Market mood</h3></div>
+      <canvas id="gaugeCanvas" class="market-canvas gauge-canvas" role="img" aria-label="Fear and Greed index gauge"></canvas>
+      <div class="mood-readout">
+        <div class="mood-value num" id="moodValue">—</div>
+        <div class="mood-class" id="moodClass"></div>
+      </div>
+      <div class="mood-metrics">
+        <div class="mood-metric">
+          <span class="label">BTC dominance</span>
+          <span class="value num" id="moodDominance">—</span>
+        </div>
+        <div class="mood-metric">
+          <span class="label">Cap change 24h</span>
+          <span class="value num" id="moodCapChange">—</span>
+        </div>
+      </div>
+      <p class="market-note" id="moodNote"></p>
+    </article>
+  </div>
+
   <section class="block" id="marketSection" aria-label="Market">
     <div class="market-grid">
-      <article class="market-card reveal g-mood" aria-label="Market mood">
-        <div class="market-head"><h3>Market mood</h3></div>
-        <canvas id="gaugeCanvas" class="market-canvas gauge-canvas" role="img" aria-label="Fear and Greed index gauge"></canvas>
-        <div class="mood-readout">
-          <div class="mood-value num" id="moodValue">—</div>
-          <div class="mood-class" id="moodClass"></div>
-        </div>
-        <div class="mood-metrics">
-          <div class="mood-metric">
-            <span class="label">BTC dominance</span>
-            <span class="value num" id="moodDominance">—</span>
-          </div>
-          <div class="mood-metric">
-            <span class="label">Cap change 24h</span>
-            <span class="value num" id="moodCapChange">—</span>
-          </div>
-        </div>
-        <p class="market-note" id="moodNote"></p>
-      </article>
       <article class="market-card reveal g-spark" aria-label="30-day price trend">
         <div class="market-head">
           <h3>30-day trend</h3>
@@ -861,9 +1059,7 @@
 </main>
 
 <footer>
-  <p>Your data never leaves this browser — it lives in <code>localStorage</code> on this device.</p>
-  <p class="meta">Average purchase price = total ZAR spent ÷ total coins bought including fees.</p>
-  <p class="meta">Live prices: CoinGecko (ZAR) · <span id="priceMeta">fetching…</span><span id="staleMeta" class="stale" hidden> · stale</span></p>
+  <p class="meta quiet">Your data stays in this browser · prices: CoinGecko (ZAR) · <span id="priceMeta">fetching…</span><span id="staleMeta" class="stale" hidden> · stale</span></p>
 </footer>
 
 <noscript>
@@ -1030,7 +1226,7 @@ const LedgerCore = (() => {
       ids.add(t.id);
       if (t.type !== 'buy' && t.type !== 'sell') return { ok: false, reason: 'tx-type' };
       if (!obj.coins[t.coin]) return { ok: false, reason: 'tx-coin' };
-      if (!validDatetime(t.datetime)) return { ok: false, reason: 'tx-datetime' };
+      if (!validDatetime(t.datetime) || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(t.datetime)) return { ok: false, reason: 'tx-datetime' };
       for (const f of ['qty', 'zar']) {
         const p = parseDecimal(t[f]);
         if (!p.ok || p.value <= 0) return { ok: false, reason: `tx-${f}` };
@@ -1414,6 +1610,7 @@ const LedgerCore = (() => {
 
   function renderFilter(byCoin) {
     const wrap = $('#coinFilter');
+    const prevScroll = wrap.scrollLeft;
     wrap.textContent = '';
 
     const pill = (label, value) => {
@@ -1428,6 +1625,7 @@ const LedgerCore = (() => {
     for (const coin of Object.keys(state.coins)) {
       if (byCoin[coin]) wrap.append(pill(coin, coin));
     }
+    wrap.scrollLeft = prevScroll;
   }
 
   function renderBuys(byCoin) {
@@ -2091,6 +2289,10 @@ const LedgerCore = (() => {
     if (!v.ok) { showBanner('error', 'Import rejected: ' + v.reason); return; }
     if (!window.confirm('Replace the current ledger with this file?')) return;
     state = obj;
+    // Imported registry may carry different CoinGecko ids than before; drop stale
+    // prices so nothing mislabels the new holdings until the refetch lands.
+    prices = {};
+    refreshPrices();
     // A coin selection absent from the imported registry (e.g. a custom coin from
     // another backup) would crash renderBuys; fall back to the All-coins view.
     // View state only — the imported ledger itself is applied untouched.
