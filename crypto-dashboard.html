@@ -646,20 +646,77 @@
     .stat { padding: 22px 14px; }
     .form-grid { grid-template-columns: 1fr; }
   }
+  /* ---------- Task 8: side-by-side dashboard grid ---------- */
+  .topbar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 14px;
+    padding: 10px 18px; background: rgba(10, 10, 11, 0.86); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line); }
+  .topbar-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: -0.01em; flex: none; }
+  .topbar-pills { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start;
+    margin-bottom: 0; scrollbar-width: thin; padding: 2px 0; }
+  .topbar-refresh { flex: none; }
+
+  .dash { max-width: 1440px; margin: 0 auto; padding: 18px; display: grid; gap: 18px; grid-template-columns: 1fr; }
+  .dash > .block, .dash > .stats { max-width: none; margin: 0; padding: 0; }
+  .dash > .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 20px; }
+
+  .section-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; text-align: left; margin: 0 0 14px; }
+  .section-head h2 { font-size: 1.05rem; font-weight: 650; letter-spacing: -0.01em; }
+  .section-head p { font-size: 0.85rem; color: var(--ink-soft); margin: 0; }
+  .head-count { font-size: 0.85rem; color: var(--ink-soft); margin-left: auto; }
+
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+
+  .hero { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-md);
+    padding: 26px; overflow: hidden; }
+  .hero .hero-price { font-size: clamp(2.4rem, 4.2vw, 3.6rem); }
+  .hero .hero-sub { font-size: 0.95rem; }
+
+  /* flat rows inside panels (inspo: flat items inside a card) */
+  .panel .buy-row { background: transparent; border: none; border-top: 1px solid var(--line); border-radius: 0;
+    box-shadow: none; padding: 14px 4px; }
+  .panel .buy-row:first-of-type { border-top: none; }
+  .panel .buy-row:hover { background: rgba(255, 255, 255, 0.02); transform: none; }
+  .panel .hold-card { background: transparent; border: none; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .panel .hold-card:last-of-type { border-bottom: none; }
+  .panel .hold-card.selected { background: rgba(212, 175, 55, 0.10); box-shadow: inset 0 0 0 1px var(--gold); }
+
+  @media (max-width: 1199px) {
+    .market-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (min-width: 1200px) {
+    .dash { grid-template-columns: repeat(12, 1fr); }
+    .dash > .hero { grid-column: span 5; }
+    .dash > .stats { grid-column: span 4; }
+    #marketSection, #marketSection .market-grid { display: contents; }
+    .g-mood { grid-column: span 3; }
+    .g-spark { grid-column: span 7; }
+    .g-donut { grid-column: span 5; }
+    #holdingsSection { grid-column: span 4; }
+    #buysSection { grid-column: span 8; }
+    #addSection { grid-column: span 6; }
+    #coinsSection { grid-column: span 3; align-self: start; }
+    #toolsSection { grid-column: span 3; align-self: start; }
+  }
 </style>
 </head>
 <body>
 
-<header class="hero">
-  <div class="glow" aria-hidden="true"></div>
-  <div class="hero-inner">
-    <p class="eyebrow"><span class="badge" id="heroBadge">₿</span><span id="heroCoinLabel">Bitcoin · Average purchase price</span></p>
-    <h1 class="hero-price num"><span id="heroPrice">—</span> <span class="unit" id="heroUnit">/ BTC</span></h1>
-    <p class="hero-sub num" id="heroSub"></p>
-  </div>
+<header class="topbar">
+  <div class="topbar-brand"><span class="badge" aria-hidden="true">₿</span><span>Portfolio</span></div>
+  <div class="coin-filter topbar-pills" id="coinFilter" role="group" aria-label="Filter by coin"></div>
+  <button type="button" class="coin-pill topbar-refresh" id="refreshBtn">Refresh now</button>
 </header>
 
-<main>
+<main class="dash">
+  <header class="hero reveal">
+    <div class="glow" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <p class="eyebrow"><span class="badge" id="heroBadge">₿</span><span id="heroCoinLabel">Bitcoin · Average purchase price</span></p>
+      <h1 class="hero-price num"><span id="heroPrice">—</span> <span class="unit" id="heroUnit">/ BTC</span></h1>
+      <p class="hero-sub num" id="heroSub"></p>
+    </div>
+  </header>
   <section class="stats" aria-label="Portfolio summary">
     <div class="stat reveal">
       <div class="value num" id="statInvested">R0.00</div>
@@ -677,41 +734,11 @@
       <div class="value num" id="statRealised">—</div>
       <div class="label">Realised P&amp;L</div>
     </div>
-    <div class="stat reveal">
-      <div class="value num" id="statCount">0</div>
-      <div class="label">Transactions</div>
-    </div>
-  </section>
-
-  <section class="block" id="holdingsSection" aria-label="Holdings">
-    <div class="section-head reveal">
-      <h2>Holdings</h2>
-      <p>Tap a coin to switch the dashboard. Prices refresh every 30 seconds.</p>
-    </div>
-    <div class="holdings" id="holdingsGrid"></div>
   </section>
 
   <section class="block" id="marketSection" aria-label="Market">
-    <div class="section-head reveal">
-      <h2>Market</h2>
-      <p>30-day trend, your allocation and the market mood.</p>
-    </div>
     <div class="market-grid">
-      <article class="market-card reveal" aria-label="30-day price trend">
-        <div class="market-head">
-          <h3>30-day trend</h3>
-          <span class="market-change num" id="sparkChange">—</span>
-        </div>
-        <canvas id="sparkCanvas" class="market-canvas" role="img" aria-label="30-day ZAR price trend for the selected coin"></canvas>
-        <p class="market-note" id="sparkNote"></p>
-      </article>
-      <article class="market-card reveal" aria-label="Allocation by live value">
-        <div class="market-head"><h3>Allocation</h3></div>
-        <canvas id="donutCanvas" class="market-canvas donut-canvas" role="img" aria-label="Allocation donut by live value"></canvas>
-        <ul class="donut-legend" id="donutLegend"></ul>
-        <p class="market-note" id="donutNote"></p>
-      </article>
-      <article class="market-card reveal" aria-label="Market mood">
+      <article class="market-card reveal g-mood" aria-label="Market mood">
         <div class="market-head"><h3>Market mood</h3></div>
         <canvas id="gaugeCanvas" class="market-canvas gauge-canvas" role="img" aria-label="Fear and Greed index gauge"></canvas>
         <div class="mood-readout">
@@ -730,45 +757,38 @@
         </div>
         <p class="market-note" id="moodNote"></p>
       </article>
+      <article class="market-card reveal g-spark" aria-label="30-day price trend">
+        <div class="market-head">
+          <h3>30-day trend</h3>
+          <span class="market-change num" id="sparkChange">—</span>
+        </div>
+        <canvas id="sparkCanvas" class="market-canvas" role="img" aria-label="30-day ZAR price trend for the selected coin"></canvas>
+        <p class="market-note" id="sparkNote"></p>
+      </article>
+      <article class="market-card reveal g-donut" aria-label="Allocation by live value">
+        <div class="market-head"><h3>Allocation</h3></div>
+        <canvas id="donutCanvas" class="market-canvas donut-canvas" role="img" aria-label="Allocation donut by live value"></canvas>
+        <ul class="donut-legend" id="donutLegend"></ul>
+        <p class="market-note" id="donutNote"></p>
+      </article>
     </div>
   </section>
 
-  <section class="block" id="coinsSection" aria-label="Custom coins">
+  <section class="block panel" id="holdingsSection" aria-label="Holdings">
     <div class="section-head reveal">
-      <h2>Add a coin</h2>
-      <p>Search CoinGecko to track a coin beyond the built-ins.</p>
+      <h2>Holdings</h2>
+      <p>Tap a coin to switch the dashboard. Prices refresh every 30 seconds.</p>
     </div>
-    <div class="form-card reveal">
-      <div class="search-row">
-        <input type="search" id="coinSearch" placeholder="Search a coin, e.g. chainlink" autocomplete="off" aria-label="Search coins on CoinGecko">
-        <button type="button" id="coinSearchBtn" class="btn-primary">Search</button>
-      </div>
-      <p class="form-error" id="searchNote" role="status"></p>
-      <ul class="search-results" id="searchResults"></ul>
-      <div id="customCoins"></div>
-    </div>
+    <div class="holdings" id="holdingsGrid"></div>
   </section>
 
-  <section class="block" aria-label="Buys">
+  <section class="block panel" id="buysSection" aria-label="Buys">
     <div class="section-head reveal">
       <h2 id="buysTitle">Buys</h2>
+      <span class="head-count num" id="txCount"></span>
       <p>Newest first. Everything is stored in this browser only.</p>
     </div>
-    <div class="coin-filter reveal" id="coinFilter" role="group" aria-label="Filter by coin"></div>
     <ul class="buy-list" id="buyList"></ul>
-  </section>
-
-  <section class="block" id="toolsSection" aria-label="Backup and export">
-    <div class="section-head reveal">
-      <h2>Backup &amp; export</h2>
-      <p>Download a JSON backup or a CSV ledger, or restore from a backup file.</p>
-    </div>
-    <div class="coin-filter reveal" role="group" aria-label="Backup and export actions">
-      <button type="button" id="exportJson" class="coin-pill">Export JSON</button>
-      <button type="button" id="exportCsv" class="coin-pill">Export CSV</button>
-      <button type="button" id="importBtn" class="coin-pill">Import</button>
-      <input type="file" id="importFile" accept="application/json" hidden>
-    </div>
   </section>
 
   <section class="block add-section" id="addSection" aria-label="Add a buy">
@@ -809,12 +829,41 @@
       <button type="button" id="formCancel" class="btn-cancel">Cancel</button>
     </form>
   </section>
+
+  <section class="block" id="coinsSection" aria-label="Custom coins">
+    <div class="section-head reveal">
+      <h2>Add a coin</h2>
+      <p>Search CoinGecko to track a coin beyond the built-ins.</p>
+    </div>
+    <div class="form-card reveal">
+      <div class="search-row">
+        <input type="search" id="coinSearch" placeholder="Search coins" autocomplete="off" aria-label="Search coins on CoinGecko">
+        <button type="button" id="coinSearchBtn" class="btn-primary">Search</button>
+      </div>
+      <p class="form-error" id="searchNote" role="status"></p>
+      <ul class="search-results" id="searchResults"></ul>
+      <div id="customCoins"></div>
+    </div>
+  </section>
+
+  <section class="block panel" id="toolsSection" aria-label="Backup and export">
+    <div class="section-head reveal">
+      <h2>Backup &amp; export</h2>
+      <p>Download a JSON backup or a CSV ledger, or restore from a backup file.</p>
+    </div>
+    <div class="coin-filter" role="group" aria-label="Backup and export actions">
+      <button type="button" id="exportJson" class="coin-pill">Export JSON</button>
+      <button type="button" id="exportCsv" class="coin-pill">Export CSV</button>
+      <button type="button" id="importBtn" class="coin-pill">Import</button>
+      <input type="file" id="importFile" accept="application/json" hidden>
+    </div>
+  </section>
 </main>
 
 <footer>
   <p>Your data never leaves this browser — it lives in <code>localStorage</code> on this device.</p>
   <p class="meta">Average purchase price = total ZAR spent ÷ total coins bought including fees.</p>
-  <p class="meta">Live prices: CoinGecko (ZAR) · <span id="priceMeta">fetching…</span><span id="staleMeta" class="stale" hidden> · stale</span> · <button type="button" class="link-btn" id="refreshBtn">Refresh now</button></p>
+  <p class="meta">Live prices: CoinGecko (ZAR) · <span id="priceMeta">fetching…</span><span id="staleMeta" class="stale" hidden> · stale</span></p>
 </footer>
 
 <noscript>
@@ -1309,7 +1358,6 @@ const LedgerCore = (() => {
     setTone($('#statPnl'), p.unrealised);
     setNum($('#statRealised'), p.realised, fmtSigned);
     setTone($('#statRealised'), p.realised);
-    $('#statCount').textContent = String(p.txCount);
   }
 
   function renderHoldings(byCoin, held) {
@@ -1386,6 +1434,8 @@ const LedgerCore = (() => {
     $('#buysTitle').textContent = selected === 'ALL'
       ? 'All coins'
       : `${coinMeta(selected).name} buys`;
+    const txCountEl = $('#txCount');
+    if (txCountEl) txCountEl.textContent = `${state.tx.length} ${state.tx.length === 1 ? 'transaction' : 'transactions'}`;
     const list = $('#buyList');
     list.textContent = '';
 
