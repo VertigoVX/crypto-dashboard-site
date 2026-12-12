@@ -9,15 +9,17 @@
 <script>document.documentElement.classList.add('js');</script>
 <style>
   :root {
-    --bg: #000;
-    --card: #1c1c1e;
-    --card-hover: #232326;
-    --line: rgba(255, 255, 255, 0.08);
+    /* rev 5: matte black / matte gold */
+    --bg: #0a0a0b;
+    --card: #141414;
+    --card-hover: #1b1b1b;
+    --line: rgba(212, 175, 55, 0.14);
     --ink: #f5f5f7;
     --ink-soft: #a1a1a6;
     --ink-faint: #86868b;
-    --blue: #0a84ff;
-    --blue-hover: #409cff;
+    --gold: #d4af37;
+    --gold-hover: #e0c04a;
+    --gold-ring: rgba(212, 175, 55, 0.45);
     --green: #30d158;
     --red: #ff453a;
     --amber: #f7931a;
@@ -58,7 +60,7 @@
   /* ---------- Hero ---------- */
   .hero {
     position: relative;
-    background: #000;
+    background: var(--bg);
     text-align: center;
     padding: clamp(90px, 16vh, 160px) 24px clamp(100px, 16vh, 160px);
     overflow: hidden;
@@ -71,7 +73,7 @@
     width: min(920px, 140vw);
     height: min(920px, 140vw);
     transform: translateX(-50%);
-    background: radial-gradient(closest-side, rgba(247, 147, 26, 0.22), rgba(247, 147, 26, 0.06) 55%, transparent 75%);
+    background: radial-gradient(closest-side, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0.05) 55%, transparent 75%);
     pointer-events: none;
     animation: breathe 9s ease-in-out infinite alternate;
   }
@@ -91,7 +93,7 @@
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--amber);
+    color: var(--gold);
   }
 
   .hero-price {
@@ -100,7 +102,7 @@
     font-weight: 700;
     letter-spacing: -0.03em;
     line-height: 1.05;
-    background: linear-gradient(180deg, #ffffff 30%, #9d9da5 100%);
+    background: linear-gradient(180deg, #ffffff 30%, var(--gold) 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -209,11 +211,11 @@
   .hold-card:hover { transform: translateY(-3px); background: var(--card-hover); }
 
   .hold-card.selected {
-    border-color: var(--blue);
-    box-shadow: 0 0 0 1px var(--blue), 0 8px 32px rgba(10, 132, 255, 0.18);
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px var(--gold), 0 8px 32px rgba(212, 175, 55, 0.15);
   }
 
-  .hold-card:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .hold-card:focus-visible { outline: 2px solid var(--gold-ring); outline-offset: 3px; }
 
   .hold-top {
     display: flex;
@@ -269,8 +271,8 @@
   }
 
   .coin-pill:hover { background: var(--card-hover); color: var(--ink); }
-  .coin-pill:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-  .coin-pill.selected { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .coin-pill:focus-visible { outline: 2px solid var(--gold-ring); outline-offset: 2px; }
+  .coin-pill.selected { background: var(--gold); border-color: var(--gold); color: #000; }
 
   /* ---------- Buy rows ---------- */
   .buy-list { list-style: none; }
@@ -293,7 +295,7 @@
   .buy-row.flash { animation: flash 1.4s ease; }
 
   @keyframes flash {
-    0%   { background: rgba(247, 147, 26, 0.16); border-color: rgba(247, 147, 26, 0.5); }
+    0%   { background: rgba(212, 175, 55, 0.14); border-color: rgba(212, 175, 55, 0.5); }
     100% { background: var(--card); }
   }
 
@@ -328,7 +330,7 @@
   }
 
   .remove:hover { background: rgba(255, 69, 58, 0.15); color: var(--red); }
-  .remove:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .remove:focus-visible { outline: 2px solid var(--gold-ring); outline-offset: 2px; }
 
   .edit {
     justify-self: end;
@@ -344,8 +346,8 @@
     transition: background 0.2s ease, color 0.2s ease;
   }
 
-  .edit:hover { background: rgba(10, 132, 255, 0.15); color: var(--blue-hover); }
-  .edit:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .edit:hover { background: rgba(212, 175, 55, 0.12); color: var(--gold-hover); }
+  .edit:focus-visible { outline: 2px solid var(--gold-ring); outline-offset: 2px; }
 
   .empty {
     text-align: center;
@@ -385,8 +387,8 @@
     font: inherit;
     font-size: 1rem;
     color: var(--ink);
-    background: #2c2c2e;
-    border: 1px solid #3a3a3c;
+    background: #1e1e1e;
+    border: 1px solid #333;
     border-radius: 14px;
     padding: 13px 16px;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -394,11 +396,11 @@
 
   .field input:focus, .field select:focus {
     outline: none;
-    border-color: var(--blue);
-    box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.22);
+    border-color: var(--gold);
+    box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.22);
   }
 
-  .field input::placeholder { color: #6e6e73; }
+  .field input::placeholder { color: #6f6f6f; }
   .field input[type="datetime-local"] { color-scheme: dark; }
 
   .form-preview {
@@ -420,8 +422,8 @@
     display: block;
     width: 100%;
     border: none;
-    background: var(--blue);
-    color: #fff;
+    background: var(--gold);
+    color: #000;
     font: inherit;
     font-size: 1.05rem;
     font-weight: 500;
@@ -431,12 +433,12 @@
     transition: background 0.2s ease, transform 0.15s ease;
   }
 
-  .btn-primary:hover { background: var(--blue-hover); }
+  .btn-primary:hover { background: var(--gold-hover); }
   .btn-primary:active { transform: scale(0.985); }
-  .btn-primary:focus-visible { outline: 3px solid rgba(10, 132, 255, 0.45); outline-offset: 3px; }
-  .mode-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #2c2c2e; border-radius: 14px; padding: 4px; margin-bottom: 20px; }
+  .btn-primary:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: 3px; }
+  .mode-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #1e1e1e; border-radius: 14px; padding: 4px; margin-bottom: 20px; }
   .mode-btn { border: none; background: transparent; color: var(--ink-soft); font: inherit; font-size: 0.95rem; font-weight: 600; padding: 10px; border-radius: 10px; cursor: pointer; }
-  .mode-btn.selected { background: var(--blue); color: #fff; }
+  .mode-btn.selected { background: var(--gold); color: #000; }
   .mode-btn[disabled] { opacity: 0.5; cursor: default; }
   .btn-cancel { display: none; width: 100%; margin-top: 10px; border: none; background: transparent; color: var(--ink-soft); font: inherit; font-size: 1rem; font-weight: 500; padding: 12px; border-radius: 999px; cursor: pointer; }
   .btn-cancel.show { display: block; }
@@ -458,7 +460,7 @@
   .link-btn {
     border: none;
     background: transparent;
-    color: var(--blue);
+    color: var(--gold);
     font: inherit;
     font-size: 0.88rem;
     font-weight: 500;
@@ -468,8 +470,69 @@
   }
 
   .link-btn:hover { text-decoration: underline; }
-  .link-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .link-btn:focus-visible { outline: 2px solid var(--gold-ring); outline-offset: 2px; }
   .link-btn[disabled] { color: var(--ink-faint); cursor: default; text-decoration: none; }
+
+  /* ---------- Footer stale indicator ---------- */
+  .stale { color: var(--amber); font-weight: 600; }
+
+  /* ---------- Custom coin search ---------- */
+  .search-row { display: flex; gap: 12px; }
+
+  .search-row input[type="search"] {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 1rem;
+    color: var(--ink);
+    background: #1e1e1e;
+    border: 1px solid #333;
+    border-radius: 14px;
+    padding: 13px 16px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .search-row input[type="search"]:focus {
+    outline: none;
+    border-color: var(--gold);
+    box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.22);
+  }
+
+  .search-row input[type="search"]::placeholder { color: #6f6f6f; }
+  .search-row .btn-primary { width: auto; flex: none; padding: 13px 26px; }
+
+  .search-results { list-style: none; margin-top: 16px; display: grid; gap: 8px; }
+
+  .search-result {
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    font-size: 0.98rem;
+    color: var(--ink);
+    background: #1e1e1e;
+    border: 1px solid #333;
+    border-radius: 12px;
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+
+  .search-result:hover { background: #2a2a2a; }
+  .search-result:focus-visible { outline: 2px solid var(--gold-ring); outline-offset: 2px; }
+
+  .custom-coin-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+    padding: 6px 8px 6px 16px;
+    background: #1e1e1e;
+    border: 1px solid #333;
+    border-radius: 12px;
+  }
+
+  .custom-coin-name { font-size: 0.98rem; font-weight: 600; }
 
   /* ---------- Reveal on scroll (gated behind .js so no-JS shows everything) ---------- */
   .js .reveal {
@@ -496,9 +559,80 @@
   .banner.warn { border-color: var(--amber); }
   .banner button { margin: 10px 8px 0 0; }
 
+  /* ---------- Market panel (rev 5: sparkline + donut + mood) ---------- */
+  .market-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+
+  .market-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 24px;
+  }
+
+  .market-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .market-head h3 { font-size: 1.05rem; font-weight: 600; }
+
+  .market-change { font-size: 0.95rem; font-weight: 600; color: var(--ink-soft); }
+
+  .market-canvas { width: 100%; height: 150px; display: block; }
+  .donut-canvas { height: 160px; }
+  .gauge-canvas { height: 110px; }
+
+  .donut-legend { list-style: none; margin-top: 14px; display: grid; gap: 8px; }
+  .donut-legend li { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+  .donut-legend .lg-name { font-weight: 600; }
+  .donut-legend .lg-val { margin-left: auto; color: var(--ink-soft); }
+
+  .mood-readout { text-align: center; margin-top: 4px; }
+  .mood-value { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; color: var(--gold); }
+  .mood-class { font-size: 0.95rem; color: var(--ink-soft); margin-top: 2px; min-height: 1.2em; }
+
+  .mood-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  .mood-metric .label {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 4px;
+  }
+
+  .mood-metric .value { display: block; font-size: 1rem; font-weight: 600; }
+
+  .market-note {
+    margin-top: auto;
+    padding-top: 10px;
+    font-size: 0.85rem;
+    color: var(--ink-faint);
+    min-height: 1.2em;
+  }
+
   /* ---------- Responsive ---------- */
   @media (max-width: 860px) {
     .stats { grid-template-columns: repeat(2, 1fr); }
+    .market-grid { grid-template-columns: 1fr; }
   }
 
   @media (max-width: 720px) {
@@ -557,6 +691,64 @@
     <div class="holdings" id="holdingsGrid"></div>
   </section>
 
+  <section class="block" id="marketSection" aria-label="Market">
+    <div class="section-head reveal">
+      <h2>Market</h2>
+      <p>30-day trend, your allocation and the market mood.</p>
+    </div>
+    <div class="market-grid">
+      <article class="market-card reveal" aria-label="30-day price trend">
+        <div class="market-head">
+          <h3>30-day trend</h3>
+          <span class="market-change num" id="sparkChange">—</span>
+        </div>
+        <canvas id="sparkCanvas" class="market-canvas" role="img" aria-label="30-day ZAR price trend for the selected coin"></canvas>
+        <p class="market-note" id="sparkNote"></p>
+      </article>
+      <article class="market-card reveal" aria-label="Allocation by live value">
+        <div class="market-head"><h3>Allocation</h3></div>
+        <canvas id="donutCanvas" class="market-canvas donut-canvas" role="img" aria-label="Allocation donut by live value"></canvas>
+        <ul class="donut-legend" id="donutLegend"></ul>
+        <p class="market-note" id="donutNote"></p>
+      </article>
+      <article class="market-card reveal" aria-label="Market mood">
+        <div class="market-head"><h3>Market mood</h3></div>
+        <canvas id="gaugeCanvas" class="market-canvas gauge-canvas" role="img" aria-label="Fear and Greed index gauge"></canvas>
+        <div class="mood-readout">
+          <div class="mood-value num" id="moodValue">—</div>
+          <div class="mood-class" id="moodClass"></div>
+        </div>
+        <div class="mood-metrics">
+          <div class="mood-metric">
+            <span class="label">BTC dominance</span>
+            <span class="value num" id="moodDominance">—</span>
+          </div>
+          <div class="mood-metric">
+            <span class="label">Cap change 24h</span>
+            <span class="value num" id="moodCapChange">—</span>
+          </div>
+        </div>
+        <p class="market-note" id="moodNote"></p>
+      </article>
+    </div>
+  </section>
+
+  <section class="block" id="coinsSection" aria-label="Custom coins">
+    <div class="section-head reveal">
+      <h2>Add a coin</h2>
+      <p>Search CoinGecko to track a coin beyond the built-ins.</p>
+    </div>
+    <div class="form-card reveal">
+      <div class="search-row">
+        <input type="search" id="coinSearch" placeholder="Search a coin, e.g. chainlink" autocomplete="off" aria-label="Search coins on CoinGecko">
+        <button type="button" id="coinSearchBtn" class="btn-primary">Search</button>
+      </div>
+      <p class="form-error" id="searchNote" role="status"></p>
+      <ul class="search-results" id="searchResults"></ul>
+      <div id="customCoins"></div>
+    </div>
+  </section>
+
   <section class="block" aria-label="Buys">
     <div class="section-head reveal">
       <h2 id="buysTitle">Buys</h2>
@@ -564,6 +756,19 @@
     </div>
     <div class="coin-filter reveal" id="coinFilter" role="group" aria-label="Filter by coin"></div>
     <ul class="buy-list" id="buyList"></ul>
+  </section>
+
+  <section class="block" id="toolsSection" aria-label="Backup and export">
+    <div class="section-head reveal">
+      <h2>Backup &amp; export</h2>
+      <p>Download a JSON backup or a CSV ledger, or restore from a backup file.</p>
+    </div>
+    <div class="coin-filter reveal" role="group" aria-label="Backup and export actions">
+      <button type="button" id="exportJson" class="coin-pill">Export JSON</button>
+      <button type="button" id="exportCsv" class="coin-pill">Export CSV</button>
+      <button type="button" id="importBtn" class="coin-pill">Import</button>
+      <input type="file" id="importFile" accept="application/json" hidden>
+    </div>
   </section>
 
   <section class="block add-section" id="addSection" aria-label="Add a buy">
@@ -609,7 +814,7 @@
 <footer>
   <p>Your data never leaves this browser — it lives in <code>localStorage</code> on this device.</p>
   <p class="meta">Average purchase price = total ZAR spent ÷ total coins bought including fees.</p>
-  <p class="meta">Live prices: CoinGecko (ZAR) · <span id="priceMeta">fetching…</span> · <button type="button" class="link-btn" id="refreshBtn">Refresh now</button></p>
+  <p class="meta">Live prices: CoinGecko (ZAR) · <span id="priceMeta">fetching…</span><span id="staleMeta" class="stale" hidden> · stale</span> · <button type="button" class="link-btn" id="refreshBtn">Refresh now</button></p>
 </footer>
 
 <noscript>
@@ -709,6 +914,26 @@ const LedgerCore = (() => {
     const unrealised = s.heldU > 0n && liveValue != null ? liveValue - s.cost : 0;
     const pct = s.cost > 0 ? unrealised / s.cost : null;
     return { liveValue, unrealised, pct };
+  }
+
+  // Task 7 (rev 5): pure allocation data for the donut. heldByCoin maps a coin
+  // key to its held quantity (number, as statsFor().held); coins without a
+  // finite live price are EXCLUDED (named in `excluded`, never in slices).
+  // Slice pcts sum to 100 across priced slices; the || 1 guard keeps an
+  // all-zero-value ledger from dividing by zero.
+  // NOTE: the brief's Step-1 fixture wrapped holdings as { held: n }, which
+  // NaNs against this body's `held * p`; the body stays verbatim and the
+  // harness passes plain quantities (the shape the app supplies).
+  function donutData(heldByCoin, prices) {
+    const slices = []; const excluded = [];
+    for (const [coin, held] of Object.entries(heldByCoin)) {
+      const p = prices[coin];
+      if (!Number.isFinite(p)) { excluded.push(coin); continue; }
+      slices.push({ coin, value: held * p });
+    }
+    const total = slices.reduce((s, x) => s + x.value, 0) || 1;
+    slices.forEach((s) => { s.pct = (s.value / total) * 100; });
+    return { slices, excluded };
   }
 
   // Spec rev 4: invested/realised/txCount sum over ALL coins in the ledger
@@ -849,7 +1074,8 @@ const LedgerCore = (() => {
     txList.some((t) => t.coin === key) ? { ok: false, reason: 'referenced' } : { ok: true };
 
   globalThis.LedgerCore = { parseDecimal, validDatetime, replay, statsFor, priceStats,
-    portfolio, validateState, buildCsv, migrateV1, parseStored, addCoinFromSearch, canRemoveCoin };
+    portfolio, validateState, buildCsv, migrateV1, parseStored, addCoinFromSearch, canRemoveCoin,
+    donutData };
   return globalThis.LedgerCore;
 })();
 /* LEDGER CORE END */
@@ -859,6 +1085,13 @@ const LedgerCore = (() => {
 
   const REFRESH_MS = 30000;
   const PRICES_URL = 'https://api.coingecko.com/api/v3/simple/price';
+  const SEARCH_URL = 'https://api.coingecko.com/api/v3/search';
+  // Task 7 (rev 5). market_chart is per-coin on CoinGecko's live API
+  // (/coins/<id>/market_chart?vs_currency=zar&days=30 — the spec's
+  // "ids=<id>" shorthand); fng and /global are dimensionless mood feeds.
+  const CHART_BASE_URL = 'https://api.coingecko.com/api/v3/coins';
+  const FNG_URL = 'https://api.alternative.me/fng/?limit=1';
+  const GLOBAL_URL = 'https://api.coingecko.com/api/v3/global';
 
   const BUILTIN_COINS = {
     BTC:  { id: 'bitcoin',  name: 'Bitcoin',  sym: '₿',    color: '#f7931a', fg: '#000' },
@@ -1224,6 +1457,8 @@ const LedgerCore = (() => {
     } else {
       meta.textContent = 'fetching…';
     }
+    // Amber "stale" indicator: last fetch failed or is > 120 s old.
+    $('#staleMeta').hidden = !(pricesFailed || (fetchedAt && Date.now() - fetchedAt.getTime() > 120000));
   }
 
   const render = () => {
@@ -1232,28 +1467,37 @@ const LedgerCore = (() => {
     renderHero(byCoin, held);
     renderStats(byCoin);
     renderHoldings(byCoin, held);
+    renderMarket(byCoin, held);
     renderFilter(byCoin);
     renderBuys(byCoin);
     renderFooter();
+    renderCustomCoins();
   };
 
   // ---------- live prices ----------
-  let fetching = false;
+  // Separate in-flight guards per endpoint: a slow price fetch must not drop
+  // (or be dropped by) a search typed meanwhile; chart and the two mood feeds
+  // (Task 7) each own a slot too.
+  const guards = { prices: false, search: false, chart: false, moodFng: false, moodGlobal: false };
 
   async function refreshPrices() {
-    const coins = heldCoins(coreByCoin());
-    if (fetching) return;
+    if (guards.prices) return;
+    // Registry lookup, not BUILTIN_COINS: state may carry custom coins, and an
+    // unknown key is skipped so one hand-crafted coin cannot price-fail the batch.
+    const coins = heldCoins(coreByCoin())
+      .map((c) => ({ c, id: state.coins[c] && state.coins[c].id }))
+      .filter((x) => x.id);
     if (coins.length === 0) { prices = {}; pricesFailed = false; render(); return; }
-    fetching = true;
+    guards.prices = true;
     $('#refreshBtn').disabled = true;
     try {
-      const ids = coins.map((c) => BUILTIN_COINS[c].id).join(',');
+      const ids = coins.map((x) => x.id).join(',');
       const res = await fetch(`${PRICES_URL}?ids=${ids}&vs_currencies=zar`, { headers: { accept: 'application/json' } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const next = {};
-      for (const c of coins) {
-        const zar = data[BUILTIN_COINS[c].id] && data[BUILTIN_COINS[c].id].zar;
+      for (const { c, id } of coins) {
+        const zar = data[id] && data[id].zar;
         if (typeof zar === 'number' && Number.isFinite(zar)) next[c] = zar;
       }
       prices = next;
@@ -1262,10 +1506,309 @@ const LedgerCore = (() => {
     } catch (_) {
       pricesFailed = true;
     }
-    fetching = false;
+    guards.prices = false;
     $('#refreshBtn').disabled = false;
     render();
   }
+
+  // ---------- market panel (rev 5: sparkline + donut + mood) ----------
+  const GOLD = '#d4af37';
+  // Monochrome gold ramp for donut slices, light -> dark.
+  const GOLD_RAMP = ['#f0d98c', '#e3c55e', '#d4af37', '#b3922c', '#8f7422', '#6b5619'];
+  // Session cache: CoinGecko id -> { points: number[], fetchedAt: Date }.
+  // Keyed by coin id (not registry key) so a coin's series survives registry
+  // reshuffles; failures are never cached (the next trigger retries).
+  const chartCache = new Map();
+  let lastChartId = null;      // id whose fetch is done or in flight
+  let pendingChartCoin = null; // coin key queued while guards.chart was busy
+  let moodFng = null;          // { value: number, classification: string }
+  let moodFngFailed = false;
+  let moodGlobal = null;       // { dominance: number|null, capChange24h: number|null }
+  let moodGlobalFailed = false;
+
+  // The sparkline tracks the dashboard selection, with the hero's fallback
+  // (first held coin, then BTC) when the selection is 'ALL' or a sold-out coin.
+  const chartCoinKey = (held) => (held.includes(selected) ? selected : (held[0] || 'BTC'));
+
+  // Size a canvas to its CSS box at devicePixelRatio and hand back a context
+  // pre-scaled to CSS pixels — crisp on retina without per-draw math.
+  const prepCanvas = (canvas) => {
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const w = canvas.clientWidth || 300;
+    const h = canvas.clientHeight || 150;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  };
+
+  function drawSparkline(canvas, points, color) {
+    const { ctx, w, h } = prepCanvas(canvas);
+    if (!Array.isArray(points) || points.length < 2) return;
+    const min = Math.min(...points);
+    const max = Math.max(...points);
+    const span = max - min || 1;
+    const padX = 6, padY = 10;
+    const x = (i) => padX + (i / (points.length - 1)) * (w - padX * 2);
+    const y = (v) => h - padY - ((v - min) / span) * (h - padY * 2);
+    ctx.beginPath();
+    points.forEach((v, i) => (i === 0 ? ctx.moveTo(x(i), y(v)) : ctx.lineTo(x(i), y(v))));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    // Endpoint dot marks the latest cached point (the % change anchor).
+    ctx.beginPath();
+    ctx.arc(x(points.length - 1), y(points[points.length - 1]), 3, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function drawDonut(canvas, slices) {
+    const { ctx, w, h } = prepCanvas(canvas);
+    if (!Array.isArray(slices) || slices.length === 0) return;
+    const lw = Math.max(12, Math.min(w, h) * 0.16);
+    const r = Math.min(w, h) / 2 - lw / 2 - 2;
+    if (r <= 0) return;
+    const cx = w / 2, cy = h / 2;
+    let start = -Math.PI / 2; // 12 o'clock
+    slices.forEach((s, i) => {
+      const angle = (s.pct / 100) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, start, start + angle);
+      ctx.strokeStyle = GOLD_RAMP[Math.min(GOLD_RAMP.length - 1,
+        Math.round((i * (GOLD_RAMP.length - 1)) / Math.max(1, slices.length - 1)))];
+      ctx.lineWidth = lw;
+      ctx.stroke();
+      start += angle;
+    });
+  }
+
+  function drawGauge(canvas, value) {
+    const { ctx, w, h } = prepCanvas(canvas);
+    const lw = 14;
+    const cx = w / 2;
+    const cy = h - lw / 2 - 2; // semicircle rests on the card floor
+    const r = Math.min(w / 2 - lw / 2 - 2, h - lw - 4);
+    if (r <= 0) return;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.15)'; // track
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    if (value == null) return;
+    const frac = Math.min(100, Math.max(0, value)) / 100;
+    if (frac <= 0) return;
+    ctx.strokeStyle = GOLD;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, Math.PI, Math.PI + frac * Math.PI);
+    ctx.stroke();
+  }
+
+  async function fetchSparkline(coinKey) {
+    const meta = coinMeta(coinKey);
+    const id = meta && meta.id;
+    if (!id) return;
+    if (guards.chart) { pendingChartCoin = coinKey; return; }
+    guards.chart = true;
+    try {
+      const res = await fetch(`${CHART_BASE_URL}/${encodeURIComponent(id)}/market_chart?vs_currency=zar&days=30`, { headers: { accept: 'application/json' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const points = Array.isArray(data.prices)
+        ? data.prices.map((p) => (Array.isArray(p) ? p[1] : NaN)).filter(Number.isFinite)
+        : [];
+      chartCache.set(id, { points, fetchedAt: new Date() });
+    } catch (_) {
+      // Failure is not cached: a coin change or page load retries.
+    } finally {
+      guards.chart = false;
+      const next = pendingChartCoin;
+      pendingChartCoin = null;
+      if (next != null && next !== coinKey) {
+        // A different coin was queued mid-flight; drop lastChartId so
+        // syncSparkline re-resolves and actually fetches it.
+        lastChartId = null;
+        syncSparkline();
+      } else {
+        renderSparkline();
+      }
+    }
+  }
+
+  function renderSparkline(held) {
+    if (!held) held = heldCoins(coreByCoin());
+    const changeEl = $('#sparkChange'), noteEl = $('#sparkNote');
+    const coin = chartCoinKey(held);
+    const meta = coinMeta(coin);
+    const entry = meta && meta.id ? chartCache.get(meta.id) : null;
+    if (!entry || entry.points.length < 2) {
+      changeEl.textContent = '—';
+      changeEl.classList.remove('pos', 'neg');
+      drawSparkline($('#sparkCanvas'), [], GOLD); // clears the canvas
+      noteEl.textContent = entry
+        ? 'Not enough data for a 30-day trend.'
+        : (guards.chart ? 'Fetching 30-day trend…' : 'Trend unavailable — switch coins or reload to retry.');
+      return;
+    }
+    const pts = entry.points;
+    const first = pts[0], last = pts[pts.length - 1];
+    // % change over window = first -> last of the CACHED series (spec §6).
+    const pct = first > 0 ? ((last - first) / first) * 100 : null;
+    if (pct == null) {
+      changeEl.textContent = '—';
+      changeEl.classList.remove('pos', 'neg');
+    } else {
+      changeEl.textContent = fmtPct(pct);
+      changeEl.classList.toggle('pos', pct >= 0);
+      changeEl.classList.toggle('neg', pct < 0);
+    }
+    drawSparkline($('#sparkCanvas'), pts, GOLD);
+    noteEl.textContent = `30-day ZAR trend · ${coin}`;
+  }
+
+  // Fetch trigger (ruling): page load, coin change, import — never the 30 s
+  // price tick. lastChartId makes render-driven redraws fetch-free: only a
+  // newly-resolved coin id (or a cache miss for one) hits the network.
+  function syncSparkline(held) {
+    if (!held) held = heldCoins(coreByCoin());
+    const coin = chartCoinKey(held);
+    const meta = coinMeta(coin);
+    const id = meta && meta.id;
+    if (!id) return;
+    if (id === lastChartId || chartCache.has(id)) { renderSparkline(held); return; }
+    lastChartId = id;
+    fetchSparkline(coin);      // sets guards.chart synchronously
+    renderSparkline(held);     // shows the fetching note right away
+  }
+
+  function renderDonut(byCoin, held) {
+    const canvas = $('#donutCanvas'), legend = $('#donutLegend'), note = $('#donutNote');
+    const heldByCoin = {};
+    for (const c of held) heldByCoin[c] = LedgerCore.statsFor(byCoin, c).held;
+    const d = LedgerCore.donutData(heldByCoin, prices);
+
+    legend.textContent = '';
+    if (d.slices.length === 0) {
+      // Spec §7: no priced coin -> a note instead of the donut.
+      canvas.style.display = 'none';
+      note.textContent = held.length
+        ? 'No live prices yet — allocation appears once prices load.'
+        : '';
+      return;
+    }
+    canvas.style.display = '';
+    drawDonut(canvas, d.slices);
+    for (const s of d.slices) {
+      const li = el('li');
+      li.append(badgeFor(s.coin));
+      li.append(el('span', 'lg-name', s.coin));
+      li.append(el('span', 'num', s.pct.toFixed(1) + '%'));
+      li.append(el('span', 'lg-val num', fmtZAR(s.value)));
+      legend.append(li);
+    }
+    note.textContent = d.excluded.length
+      ? `Excluded (no live price): ${d.excluded.join(', ')}`
+      : '';
+  }
+
+  function renderMood() {
+    const valueEl = $('#moodValue'), classEl = $('#moodClass');
+    if (moodFng) {
+      valueEl.textContent = String(Math.round(moodFng.value));
+      classEl.textContent = moodFng.classification;
+    } else {
+      valueEl.textContent = '—';
+      classEl.textContent = moodFngFailed ? '' : '…';
+    }
+    drawGauge($('#gaugeCanvas'), moodFng ? moodFng.value : null);
+
+    const domEl = $('#moodDominance'), capEl = $('#moodCapChange');
+    if (moodGlobal) {
+      domEl.textContent = moodGlobal.dominance != null ? moodGlobal.dominance.toFixed(1) + '%' : '—';
+      capEl.textContent = moodGlobal.capChange24h != null ? fmtPct(moodGlobal.capChange24h) : '—';
+      setTone(capEl, moodGlobal.capChange24h);
+    } else {
+      domEl.textContent = '—';
+      capEl.textContent = '—';
+      setTone(capEl, null);
+    }
+
+    // Failures degrade to "—" plus a short note; they never block the rest.
+    const notes = [];
+    if (moodFngFailed) notes.push('Fear & Greed unavailable.');
+    if (moodGlobalFailed) notes.push('Global market data unavailable.');
+    $('#moodNote').textContent = notes.join(' ');
+  }
+
+  async function fetchFng() {
+    if (guards.moodFng) return;
+    guards.moodFng = true;
+    try {
+      const res = await fetch(FNG_URL, { headers: { accept: 'application/json' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const row = Array.isArray(data.data) ? data.data[0] : null;
+      const value = row ? Number(row.value) : NaN;
+      if (!Number.isFinite(value)) throw new Error('shape');
+      moodFng = { value, classification: String(row.value_classification ?? '') };
+      moodFngFailed = false;
+    } catch (_) {
+      moodFng = null;
+      moodFngFailed = true;
+    }
+    guards.moodFng = false;
+    renderMood();
+  }
+
+  async function fetchGlobal() {
+    if (guards.moodGlobal) return;
+    guards.moodGlobal = true;
+    try {
+      const res = await fetch(GLOBAL_URL, { headers: { accept: 'application/json' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const g = data && data.data;
+      const pctObj = g && g.market_cap_percentage;
+      moodGlobal = {
+        dominance: pctObj && Number.isFinite(pctObj.btc) ? pctObj.btc : null,
+        capChange24h: g && Number.isFinite(g.market_cap_change_percentage_24h_usd)
+          ? g.market_cap_change_percentage_24h_usd : null,
+      };
+      moodGlobalFailed = false;
+    } catch (_) {
+      moodGlobal = null;
+      moodGlobalFailed = true;
+    }
+    guards.moodGlobal = false;
+    renderMood();
+  }
+
+  // Mood fetch timing (ruling): on load, on visibilitychange -> visible, and
+  // on the manual Refresh-now button — never on the 30 s price tick.
+  const fetchMood = () => { fetchFng(); fetchGlobal(); };
+
+  function renderMarket(byCoin, held) {
+    $('#marketSection').style.display = held.length ? '' : 'none';
+    if (!held.length) return;
+    syncSparkline(held);
+    renderDonut(byCoin, held);
+    renderMood();
+  }
+
+  // Redraw all three canvases after a resize, debounced 200 ms (ruling).
+  let marketResizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(marketResizeTimer);
+    marketResizeTimer = setTimeout(() => {
+      const byCoin = coreByCoin();
+      renderMarket(byCoin, heldCoins(byCoin));
+    }, 200);
+  });
 
   // ---------- add form ----------
   const form = $('#buyForm');
@@ -1458,6 +2001,164 @@ const LedgerCore = (() => {
     form.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
+  // ---------- backup & export ----------
+  const todayStamp = () => new Date().toISOString().slice(0, 10);
+
+  const downloadText = (text, mime, filename) => {
+    const url = URL.createObjectURL(new Blob([text], { type: mime }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  $('#exportJson').addEventListener('click', () => {
+    downloadText(JSON.stringify(state, null, 2), 'application/json',
+      'crypto-backup-' + todayStamp() + '.json');
+  });
+
+  $('#exportCsv').addEventListener('click', () => {
+    let csv;
+    try { csv = LedgerCore.buildCsv(state); }
+    catch (err) { showBanner('error', 'CSV export failed: ' + err.message); return; }
+    downloadText(csv, 'text/csv', 'crypto-ledger-' + todayStamp() + '.csv');
+  });
+
+  const importFile = $('#importFile');
+  $('#importBtn').addEventListener('click', () => importFile.click());
+
+  importFile.addEventListener('change', async () => {
+    const file = importFile.files && importFile.files[0];
+    importFile.value = '';  // let the same file be re-picked after a rejection
+    if (!file) return;
+    let obj;
+    try { obj = JSON.parse(await file.text()); }
+    catch (err) { showBanner('error', 'Import rejected: ' + err.message); return; }
+    const v = LedgerCore.validateState(obj);
+    if (!v.ok) { showBanner('error', 'Import rejected: ' + v.reason); return; }
+    if (!window.confirm('Replace the current ledger with this file?')) return;
+    state = obj;
+    // A coin selection absent from the imported registry (e.g. a custom coin from
+    // another backup) would crash renderBuys; fall back to the All-coins view.
+    // View state only — the imported ledger itself is applied untouched.
+    if (selected !== 'ALL' && !state.coins[selected]) selected = 'ALL';
+    persist();
+    // Rebuild form state from the imported registry (options, mode, editing id)
+    // so a stale coin or a mid-edit session can't survive the swap.
+    exitEdit();
+    render();
+    syncFormCoin();
+  });
+
+  // ---------- custom coin search ----------
+  const searchInput = $('#coinSearch');
+  const searchNote = $('#searchNote');
+  const searchResultsEl = $('#searchResults');
+
+  const renderSearchResults = (results) => {
+    searchResultsEl.textContent = '';
+    for (const r of results) {
+      const name = String(r.name ?? r.id ?? '');
+      const sym = String(r.symbol ?? r.id ?? '');
+      const rank = Number.isFinite(r.market_cap_rank) ? r.market_cap_rank : null;
+      const btn = el('button', 'search-result',
+        `${name} (${sym})${rank != null ? ' · #' + rank : ''}`);
+      btn.type = 'button';
+      btn.addEventListener('click', () => addSearchedCoin(r));
+      const li = el('li');
+      li.append(btn);
+      searchResultsEl.append(li);
+    }
+  };
+
+  // Last typed query while a search was in flight — the in-flight response is
+  // discarded on mismatch, so the queued query runs next instead of being dropped.
+  let pendingSearchQuery = null;
+
+  async function fetchSearch(query) {
+    const q = query.trim();
+    if (!q) { pendingSearchQuery = null; searchNote.textContent = ''; renderSearchResults([]); return; }
+    if (guards.search) { pendingSearchQuery = q; return; }
+    guards.search = true;
+    searchNote.textContent = '';
+    try {
+      const res = await fetch(`${SEARCH_URL}?query=${encodeURIComponent(q)}`, { headers: { accept: 'application/json' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (searchInput.value.trim() !== q) return; // user moved on; drop stale response
+      renderSearchResults(Array.isArray(data.coins) ? data.coins.slice(0, 8) : []);
+    } catch (_) {
+      searchNote.textContent = 'Search failed — try again.';
+      renderSearchResults([]);
+    } finally {
+      guards.search = false;
+      const next = pendingSearchQuery;
+      pendingSearchQuery = null;
+      if (next != null) fetchSearch(next);
+    }
+  }
+
+  function addSearchedCoin(result) {
+    const res = LedgerCore.addCoinFromSearch(result, state.coins);
+    if (!res.ok) {
+      searchNote.textContent = res.reason === 'duplicate'
+        ? 'Already in your coin list.'
+        : 'Could not add this coin.';
+      return;
+    }
+    state.coins[res.key] = res.entry;
+    persist();
+    render();
+    applyMode(); // rebuild the coin dropdown so the new coin is selectable
+    searchInput.value = '';
+    searchNote.textContent = '';
+    renderSearchResults([]);
+  }
+
+  function removeCustomCoin(key) {
+    // Re-check at click time: only coins with no tx references may be removed.
+    if (!LedgerCore.canRemoveCoin(key, state.tx).ok) {
+      searchNote.textContent = 'This coin has transactions and cannot be removed.';
+      return;
+    }
+    delete state.coins[key];
+    if (selected === key) selected = 'ALL';
+    persist();
+    render();
+    applyMode();
+  }
+
+  function renderCustomCoins() {
+    const wrap = $('#customCoins');
+    wrap.textContent = '';
+    for (const key of Object.keys(state.coins)) {
+      if (BUILTIN_COINS[key]) continue; // built-ins are not custom coins
+      const row = el('div', 'custom-coin-row');
+      row.append(el('span', 'custom-coin-name', `${state.coins[key].name} (${key})`));
+      // The remove control is offered only while canRemoveCoin allows removal.
+      if (LedgerCore.canRemoveCoin(key, state.tx).ok) {
+        const btn = el('button', 'remove', 'Remove coin');
+        btn.type = 'button';
+        btn.addEventListener('click', () => removeCustomCoin(key));
+        row.append(btn);
+      }
+      wrap.append(row);
+    }
+  }
+
+  let searchTimer = null;
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => fetchSearch(searchInput.value), 400);
+  });
+  $('#coinSearchBtn').addEventListener('click', () => {
+    clearTimeout(searchTimer);
+    fetchSearch(searchInput.value);
+  });
+
   // ---------- reveal on scroll ----------
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
@@ -1477,8 +2178,16 @@ const LedgerCore = (() => {
   $('#f-datetime').value = nowLocalInput();
   render();
   refreshPrices();
-  setInterval(refreshPrices, REFRESH_MS);
-  $('#refreshBtn').addEventListener('click', refreshPrices);
+  fetchMood(); // ruling: mood fetches on load (and on refocus / Refresh now), NOT on the 30s tick
+  setInterval(() => { if (document.hidden) return; refreshPrices(); }, REFRESH_MS);
+  // Refocus after > 60 s without a successful fetch: refresh immediately.
+  // Mood refetches on every refocus (ruling); prices keep the 60 s rule.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    fetchMood();
+    if (!fetchedAt || Date.now() - fetchedAt.getTime() > 60000) refreshPrices();
+  });
+  $('#refreshBtn').addEventListener('click', () => { refreshPrices(); fetchMood(); });
 })();
 </script>
 </body>
