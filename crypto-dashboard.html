@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Personal crypto average purchase price tracker with live prices. Single file, stored locally.">
+<title>Crypto — Average Purchase Price</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23f7931a'/%3E%3Ctext x='50' y='70' font-size='62' text-anchor='middle' fill='black' font-family='sans-serif' font-weight='bold'%3E%E2%82%BF%3C/text%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+  :root {
+    --bg: #000;
+    --card: #1c1c1e;
+    --card-hover: #232326;
+    --line: rgba(255, 255, 255, 0.08);
+    --ink: #f5f5f7;
+    --ink-soft: #a1a1a6;
+    --ink-faint: #86868b;
+    --blue: #0a84ff;
+    --blue-hover: #409cff;
+    --green: #30d158;
+    --red: #ff453a;
+    --amber: #f7931a;
+    --radius-lg: 28px;
+    --radius-md: 18px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .num { font-variant-numeric: tabular-nums; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+
+  /* ---------- Coin badge ---------- */
+  .badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 7px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0;
+    flex: none;
+  }
+
+  .badge.long { font-size: 9px; letter-spacing: 0.03em; }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative;
+    background: #000;
+    text-align: center;
+    padding: clamp(90px, 16vh, 160px) 24px clamp(100px, 16vh, 160px);
+    overflow: hidden;
+  }
+
+  .hero .glow {
+    position: absolute;
+    left: 50%;
+    top: -30%;
+    width: min(920px, 140vw);
+    height: min(920px, 140vw);
+    transform: translateX(-50%);
+    background: radial-gradient(closest-side, rgba(247, 147, 26, 0.22), rgba(247, 147, 26, 0.06) 55%, transparent 75%);
+    pointer-events: none;
+    animation: breathe 9s ease-in-out infinite alternate;
+  }
+
+  @keyframes breathe {
+    from { opacity: 0.65; transform: translateX(-50%) scale(1); }
+    to   { opacity: 1;    transform: translateX(-50%) scale(1.12); }
+  }
+
+  .hero-inner { position: relative; }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+
+  .hero-price {
+    margin-top: 22px;
+    font-size: clamp(3.2rem, 11vw, 7.5rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    background: linear-gradient(180deg, #ffffff 30%, #9d9da5 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .hero-price .unit {
+    font-size: 0.32em;
+    font-weight: 600;
+    letter-spacing: 0;
+    -webkit-text-fill-color: #86868b;
+  }
+
+  .hero-sub {
+    margin-top: 26px;
+    font-size: clamp(1rem, 2.3vw, 1.3rem);
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+
+  .hero-sub .sep { color: #48484a; margin: 0 6px; }
+
+  .hero .eyebrow, .hero-price, .hero-sub {
+    animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .hero-price { animation-delay: 0.08s; }
+  .hero-sub   { animation-delay: 0.2s; }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(28px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  /* ---------- Stats band ---------- */
+  .stats {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: clamp(56px, 8vw, 88px) 24px 8px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 18px;
+  }
+
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 30px 24px;
+    text-align: center;
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s ease;
+  }
+
+  .stat:hover { transform: translateY(-4px); background: var(--card-hover); }
+
+  .stat .value {
+    font-size: clamp(1.45rem, 3vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .stat .label {
+    margin-top: 8px;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+  }
+
+  /* ---------- Sections ---------- */
+  section.block {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: clamp(64px, 9vw, 100px) 24px 0;
+  }
+
+  .section-head { text-align: center; margin-bottom: 40px; }
+
+  .section-head h2 {
+    font-size: clamp(1.9rem, 4.5vw, 2.7rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .section-head p {
+    margin-top: 10px;
+    font-size: 1.05rem;
+    color: var(--ink-soft);
+  }
+
+  /* ---------- Holdings cards ---------- */
+  .holdings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 18px;
+  }
+
+  .hold-card {
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 24px;
+    cursor: pointer;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s ease, border-color 0.3s ease;
+  }
+
+  .hold-card:hover { transform: translateY(-3px); background: var(--card-hover); }
+
+  .hold-card.selected {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 1px var(--blue), 0 8px 32px rgba(10, 132, 255, 0.18);
+  }
+
+  .hold-card:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+
+  .hold-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .hold-name { font-size: 1.05rem; font-weight: 600; }
+
+  .hold-held {
+    margin-left: auto;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  .hold-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .hold-grid .label {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 4px;
+  }
+
+  .hold-grid .value { display: block; font-size: 0.98rem; font-weight: 600; }
+  .hold-grid .sub   { display: block; margin-top: 2px; font-size: 0.78rem; }
+  /* Distinct class (not .sub) so it never overrides the .pos/.neg tone rules. */
+  .hold-grid .basis { display: block; margin-top: 2px; font-size: 0.78rem; color: var(--ink-faint); }
+
+  /* ---------- Coin filter pills ---------- */
+  .coin-filter { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 28px; }
+
+  .coin-pill {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 8px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .coin-pill:hover { background: var(--card-hover); color: var(--ink); }
+  .coin-pill:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .coin-pill.selected { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+  /* ---------- Buy rows ---------- */
+  .buy-list { list-style: none; }
+
+  .buy-row {
+    display: grid;
+    grid-template-columns: minmax(170px, 1.35fr) repeat(3, minmax(110px, 1fr)) auto auto;
+    gap: 12px 22px;
+    align-items: center;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 24px 28px;
+    margin-bottom: 14px;
+    transition: background 0.3s ease, transform 0.3s ease;
+  }
+
+  .buy-row:hover { background: var(--card-hover); transform: translateY(-2px); }
+
+  .buy-row.flash { animation: flash 1.4s ease; }
+
+  @keyframes flash {
+    0%   { background: rgba(247, 147, 26, 0.16); border-color: rgba(247, 147, 26, 0.5); }
+    100% { background: var(--card); }
+  }
+
+  .buy-date { display: block; font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em; }
+  .buy-time { display: block; margin-top: 3px; font-size: 0.9rem; color: var(--ink-faint); }
+
+  .metric .label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 4px;
+  }
+
+  .metric .value { display: block; font-size: 1.02rem; font-weight: 600; }
+  .metric .sub   { display: block; margin-top: 3px; font-size: 0.82rem; color: var(--ink-faint); }
+
+  .remove {
+    justify-self: end;
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .remove:hover { background: rgba(255, 69, 58, 0.15); color: var(--red); }
+  .remove:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  .edit {
+    justify-self: end;
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .edit:hover { background: rgba(10, 132, 255, 0.15); color: var(--blue-hover); }
+  .edit:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  .empty {
+    text-align: center;
+    color: var(--ink-soft);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 44px 24px;
+  }
+
+  /* ---------- Add form ---------- */
+  .add-section { max-width: 660px; }
+
+  .form-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: clamp(28px, 5vw, 44px);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+
+  .field input, .field select {
+    width: 100%;
+    font: inherit;
+    font-size: 1rem;
+    color: var(--ink);
+    background: #2c2c2e;
+    border: 1px solid #3a3a3c;
+    border-radius: 14px;
+    padding: 13px 16px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: var(--blue);
+    box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.22);
+  }
+
+  .field input::placeholder { color: #6e6e73; }
+  .field input[type="datetime-local"] { color-scheme: dark; }
+
+  .form-preview {
+    margin: 24px 0 20px;
+    text-align: center;
+    font-size: 1rem;
+    color: var(--ink-soft);
+  }
+
+  .form-error {
+    margin-bottom: 14px;
+    text-align: center;
+    font-size: 0.92rem;
+    color: var(--red);
+    min-height: 1.2em;
+  }
+
+  .btn-primary {
+    display: block;
+    width: 100%;
+    border: none;
+    background: var(--blue);
+    color: #fff;
+    font: inherit;
+    font-size: 1.05rem;
+    font-weight: 500;
+    padding: 15px 28px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.15s ease;
+  }
+
+  .btn-primary:hover { background: var(--blue-hover); }
+  .btn-primary:active { transform: scale(0.985); }
+  .btn-primary:focus-visible { outline: 3px solid rgba(10, 132, 255, 0.45); outline-offset: 3px; }
+  .mode-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #2c2c2e; border-radius: 14px; padding: 4px; margin-bottom: 20px; }
+  .mode-btn { border: none; background: transparent; color: var(--ink-soft); font: inherit; font-size: 0.95rem; font-weight: 600; padding: 10px; border-radius: 10px; cursor: pointer; }
+  .mode-btn.selected { background: var(--blue); color: #fff; }
+  .mode-btn[disabled] { opacity: 0.5; cursor: default; }
+  .btn-cancel { display: none; width: 100%; margin-top: 10px; border: none; background: transparent; color: var(--ink-soft); font: inherit; font-size: 1rem; font-weight: 500; padding: 12px; border-radius: 999px; cursor: pointer; }
+  .btn-cancel.show { display: block; }
+  .btn-cancel:hover { color: var(--ink); }
+
+  /* ---------- Footer ---------- */
+  footer {
+    max-width: 660px;
+    margin: 0 auto;
+    padding: clamp(64px, 9vw, 96px) 24px 72px;
+    text-align: center;
+    color: var(--ink-faint);
+    font-size: 0.88rem;
+    line-height: 1.7;
+  }
+
+  footer .meta { margin-top: 6px; }
+
+  .link-btn {
+    border: none;
+    background: transparent;
+    color: var(--blue);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 8px;
+  }
+
+  .link-btn:hover { text-decoration: underline; }
+  .link-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .link-btn[disabled] { color: var(--ink-faint); cursor: default; text-decoration: none; }
+
+  /* ---------- Reveal on scroll (gated behind .js so no-JS shows everything) ---------- */
+  .js .reveal {
+    opacity: 0;
+    transform: translateY(26px);
+    transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .js .reveal.in { opacity: 1; transform: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+    .js .reveal { opacity: 1; transform: none; }
+  }
+
+  /* ---------- Banner (storage/migration notices) ---------- */
+  .banner { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50;
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px;
+    max-width: 560px; font-size: 0.95rem; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  .banner.error { border-color: var(--red); }
+  .banner.warn { border-color: var(--amber); }
+  .banner button { margin: 10px 8px 0 0; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 860px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 720px) {
+    .buy-row { grid-template-columns: 1fr 1fr; padding: 22px; }
+    .buy-when { grid-column: 1 / -1; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+    .remove { justify-self: start; grid-column: 1 / -1; padding-left: 0; }
+  }
+
+  @media (max-width: 480px) {
+    .stats { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stat { padding: 22px 14px; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="hero-inner">
+    <p class="eyebrow"><span class="badge" id="heroBadge">₿</span><span id="heroCoinLabel">Bitcoin · Average purchase price</span></p>
+    <h1 class="hero-price num"><span id="heroPrice">—</span> <span class="unit" id="heroUnit">/ BTC</span></h1>
+    <p class="hero-sub num" id="heroSub"></p>
+  </div>
+</header>
+
+<main>
+  <section class="stats" aria-label="Portfolio summary">
+    <div class="stat reveal">
+      <div class="value num" id="statInvested">R0.00</div>
+      <div class="label">Total invested</div>
+    </div>
+    <div class="stat reveal">
+      <div class="value num" id="statValue">—</div>
+      <div class="label">Live value</div>
+    </div>
+    <div class="stat reveal">
+      <div class="value num" id="statPnl">—</div>
+      <div class="label">Unrealised P&amp;L</div>
+    </div>
+    <div class="stat reveal">
+      <div class="value num" id="statRealised">—</div>
+      <div class="label">Realised P&amp;L</div>
+    </div>
+    <div class="stat reveal">
+      <div class="value num" id="statCount">0</div>
+      <div class="label">Transactions</div>
+    </div>
+  </section>
+
+  <section class="block" id="holdingsSection" aria-label="Holdings">
+    <div class="section-head reveal">
+      <h2>Holdings</h2>
+      <p>Tap a coin to switch the dashboard. Prices refresh every 30 seconds.</p>
+    </div>
+    <div class="holdings" id="holdingsGrid"></div>
+  </section>
+
+  <section class="block" aria-label="Buys">
+    <div class="section-head reveal">
+      <h2 id="buysTitle">Buys</h2>
+      <p>Newest first. Everything is stored in this browser only.</p>
+    </div>
+    <div class="coin-filter reveal" id="coinFilter" role="group" aria-label="Filter by coin"></div>
+    <ul class="buy-list" id="buyList"></ul>
+  </section>
+
+  <section class="block add-section" id="addSection" aria-label="Add a buy">
+    <div class="section-head reveal">
+      <h2 id="formTitle">Add a buy</h2>
+      <p id="formHint">Bought more? Log it and your average updates instantly.</p>
+    </div>
+    <form class="form-card reveal" id="buyForm" novalidate>
+      <div class="mode-toggle" role="group" aria-label="Transaction type">
+        <button type="button" id="modeBuy" class="mode-btn selected" aria-pressed="true">Buy</button>
+        <button type="button" id="modeSell" class="mode-btn" aria-pressed="false">Sell</button>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="f-coin">Coin</label>
+          <select id="f-coin" name="coin"></select>
+        </div>
+        <div class="field">
+          <label for="f-datetime">Date &amp; time</label>
+          <input type="datetime-local" id="f-datetime" name="datetime" required>
+        </div>
+        <div class="field">
+          <label for="f-zar" id="lblZar">Amount spent (ZAR)</label>
+          <input type="number" id="f-zar" name="zar" min="0.01" step="0.01" inputmode="decimal" placeholder="970.00" required>
+        </div>
+        <div class="field">
+          <label for="f-btc" id="lblQty">Coins received</label>
+          <input type="number" id="f-btc" name="btc" min="0.00000001" step="0.00000001" inputmode="decimal" placeholder="0.00117006" required>
+        </div>
+        <div class="field">
+          <label for="f-fee" id="lblFee">Fee (coins)</label>
+          <input type="number" id="f-fee" name="fee" min="0" step="0.00000001" inputmode="decimal" placeholder="0.00001903">
+        </div>
+      </div>
+      <p class="form-preview num" id="formPreview">≈ R— per coin</p>
+      <p class="form-error" id="formError" role="alert"></p>
+      <button type="submit" class="btn-primary">Add buy</button>
+      <button type="button" id="formCancel" class="btn-cancel">Cancel</button>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <p>Your data never leaves this browser — it lives in <code>localStorage</code> on this device.</p>
+  <p class="meta">Average purchase price = total ZAR spent ÷ total coins bought including fees.</p>
+  <p class="meta">Live prices: CoinGecko (ZAR) · <span id="priceMeta">fetching…</span> · <button type="button" class="link-btn" id="refreshBtn">Refresh now</button></p>
+</footer>
+
+<noscript>
+  <p style="text-align:center;padding:24px;color:#a1a1a6;">This dashboard needs JavaScript enabled to calculate, store and price your buys.</p>
+</noscript>
+
+<div id="banner" class="banner" hidden></div>
+
+<script>
+/* LEDGER CORE START */
+const LedgerCore = (() => {
+  'use strict';
+  const UNIT = 100000000n;
+  const rank = (t) => (t.type === 'buy' ? 0 : 1);
+  // Single source of truth for replay order: datetime ascending, ties buy-before-sell,
+  // then insertion order. Shared by replay() and buildCsv() so CSV row order can never
+  // diverge from accounting order.
+  function sortTx(list) {
+    return list.map((t, i) => ({ t, i })).sort((a, b) =>
+      a.t.datetime < b.t.datetime ? -1 : a.t.datetime > b.t.datetime ? 1
+        : rank(a.t) - rank(b.t) || a.i - b.i);
+  }
+
+  // JS stringifies very small numbers as exponent notation (String(5e-8) === '5e-8');
+  // handlers persist parsed numbers, so the core must read them back. Expand exponent
+  // notation to a plain decimal string BEFORE the <=8-decimal rule: '1e-8' ->
+  // '0.00000001' ok, '1.5e-8' -> '0.000000015' (9dp) rejected. The |exp| cap keeps
+  // hand-crafted absurd exponents rejected instead of expanding to a giant string.
+  function expandExponential(s) {
+    const m = /^(\d+)(?:\.(\d+))?e([+-]?\d+)$/i.exec(s);
+    if (!m) return s;
+    const exp = Number(m[3]);
+    if (Math.abs(exp) > 1000) return s; // beyond any finite-double stringify range
+    const digits = m[1] + (m[2] ?? '');
+    const point = m[1].length + exp; // decimal-point position within digits
+    return point <= 0 ? '0.' + '0'.repeat(-point) + digits
+      : point >= digits.length ? digits + '0'.repeat(point - digits.length)
+        : digits.slice(0, point) + '.' + digits.slice(point);
+  }
+
+  function parseDecimal(v) {
+    const s = expandExponential(typeof v === 'string' ? v.trim() : String(v ?? ''));
+    if (!/^\d+(\.\d{1,8})?$/.test(s)) return { ok: false, reason: 'bad-decimal' };
+    const [i, f = ''] = s.split('.');
+    const units = BigInt(i) * UNIT + BigInt((f + '00000000').slice(0, 8));
+    return { ok: true, units, value: Number(units) / 1e8 };
+  }
+
+  const validDatetime = (s) => !Number.isNaN(new Date(s).getTime());
+
+  function replay(txList) {
+    const order = sortTx(txList);
+    const byCoin = {};
+    for (const { t } of order) {
+      const c = (byCoin[t.coin] ||= { heldU: 0n, cost: 0, realised: 0, buyQtyU: 0n, buyFeeU: 0n,
+        buyZar: 0, sellQtyU: 0n, sellFeeU: 0n, txCount: 0, sellRows: [] });
+      const q = parseDecimal(t.qty), f = parseDecimal(t.fee ?? 0), z = parseDecimal(t.zar);
+      if (!q.ok) return { ok: false, txId: t.id, reason: q.reason };
+      if (!f.ok) return { ok: false, txId: t.id, reason: f.reason };
+      if (!z.ok) return { ok: false, txId: t.id, reason: z.reason };
+      if (!validDatetime(t.datetime)) return { ok: false, txId: t.id, reason: 'bad-datetime' };
+      if (q.units <= 0n) return { ok: false, txId: t.id, reason: 'qty-not-positive' };
+      if (z.value <= 0) return { ok: false, txId: t.id, reason: 'zar-not-positive' };
+      if (t.type === 'buy') {
+        c.heldU += q.units; c.cost += z.value;
+        c.buyQtyU += q.units; c.buyFeeU += f.units; c.buyZar += z.value;
+      } else {
+        if (c.heldU < q.units + f.units) return { ok: false, txId: t.id, reason: 'over-sell' };
+        const qtyF = Number(q.units) / 1e8, feeF = Number(f.units) / 1e8;
+        const avg = c.heldU > 0n ? c.cost / (Number(c.heldU) / 1e8) : 0;
+        const relieved = (qtyF + feeF) * avg;
+        c.realised += z.value - (qtyF + feeF) * avg;
+        c.sellRows.push({ txId: t.id, realised: c.realised - (c.sellRows.at(-1)?.realised ?? 0), basisRelieved: relieved });
+        c.heldU -= q.units + f.units; c.cost -= relieved;
+        if (c.heldU === 0n) c.cost = 0;
+        c.sellQtyU += q.units; c.sellFeeU += f.units;
+      }
+      c.txCount += 1;
+    }
+    return { ok: true, byCoin };
+  }
+
+  function statsFor(byCoin, coin) {
+    const c = byCoin[coin];
+    if (!c) return { coin, held: 0, heldU: 0n, cost: 0, headline: null, basis: null, realised: 0, count: 0, sellRows: [] };
+    const held = Number(c.heldU) / 1e8;
+    const buyQty = Number(c.buyQtyU) / 1e8, buyFee = Number(c.buyFeeU) / 1e8;
+    return {
+      coin, held, heldU: c.heldU, cost: c.cost, realised: c.realised, count: c.txCount, sellRows: c.sellRows,
+      headline: buyQty + buyFee > 0 ? c.buyZar / (buyQty + buyFee) : null,
+      basis: held > 0 ? c.cost / held : null,
+    };
+  }
+
+  function priceStats(s, price) {
+    const liveValue = Number.isFinite(price) ? s.held * price : null;
+    const unrealised = s.heldU > 0n && liveValue != null ? liveValue - s.cost : 0;
+    const pct = s.cost > 0 ? unrealised / s.cost : null;
+    return { liveValue, unrealised, pct };
+  }
+
+  // Spec rev 4: invested/realised/txCount sum over ALL coins in the ledger
+  // (fully-sold coins included); only held coins (heldU > 0n) drive live value,
+  // the pricedAll rule, cost and unrealised. No held coins -> liveValue null.
+  function portfolio(byCoin, prices) {
+    let invested = 0, value = 0, cost = 0, realised = 0, txCount = 0;
+    let heldCount = 0, allPriced = true;
+    for (const coin of Object.keys(byCoin)) {
+      const c = byCoin[coin];
+      invested += c.buyZar;
+      realised += c.realised;
+      txCount += c.txCount;
+      if (c.heldU > 0n) {
+        heldCount += 1;
+        cost += c.cost;
+        if (Number.isFinite(prices[coin])) value += statsFor(byCoin, coin).held * prices[coin];
+        else allPriced = false;
+      }
+    }
+    const pricedAll = heldCount > 0 && allPriced;
+    const liveValue = pricedAll ? value : null;
+    const unrealised = pricedAll ? value - cost : null;
+    const pct = pricedAll && cost > 0 ? unrealised / cost : null;
+    return { invested, liveValue, unrealised, pct, realised, txCount };
+  }
+
+  // Accept 3- or 6-digit CSS hex. The design's canonical v2 state and the app's
+  // built-in COINS use shorthand (#000/#fff), and addCoinFromSearch emits '#fff';
+  // a 6-digit-only rule would reject those. 'red' and other non-hex stay rejected.
+  const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+  function validateState(obj) {
+    if (!obj || obj.version !== 2) return { ok: false, reason: 'version' };
+    if (!obj.coins || typeof obj.coins !== 'object') return { ok: false, reason: 'coins' };
+    for (const [k, v] of Object.entries(obj.coins)) {
+      if (!v || typeof v.id !== 'string' || !v.id) return { ok: false, reason: `coin-${k}` };
+      if (typeof v.name !== 'string' || typeof v.sym !== 'string') return { ok: false, reason: `coin-${k}` };
+      if (!HEX.test(v.color || '') || !HEX.test(v.fg || '')) return { ok: false, reason: `coin-${k}-color` };
+    }
+    if (!Array.isArray(obj.tx)) return { ok: false, reason: 'tx' };
+    const ids = new Set();
+    for (const t of obj.tx) {
+      if (!t || typeof t.id !== 'string' || !t.id || ids.has(t.id)) return { ok: false, reason: 'tx-id' };
+      ids.add(t.id);
+      if (t.type !== 'buy' && t.type !== 'sell') return { ok: false, reason: 'tx-type' };
+      if (!obj.coins[t.coin]) return { ok: false, reason: 'tx-coin' };
+      if (!validDatetime(t.datetime)) return { ok: false, reason: 'tx-datetime' };
+      for (const f of ['qty', 'zar']) {
+        const p = parseDecimal(t[f]);
+        if (!p.ok || p.value <= 0) return { ok: false, reason: `tx-${f}` };
+      }
+      const fp = parseDecimal(t.fee ?? 0);
+      if (!fp.ok) return { ok: false, reason: 'tx-fee' };
+    }
+    const r = replay(obj.tx);
+    if (!r.ok) return { ok: false, reason: `replay-${r.reason}` };
+    return { ok: true };
+  }
+
+  function buildCsv(state) {
+    const r = replay(state.tx);
+    if (!r.ok) throw new Error(`replay-${r.reason}`);
+    const order = sortTx(state.tx);
+    const rows = ['datetime,type,coin,qty,fee,unit_price_zar,zar,realised_zar,basis_relieved_zar'];
+    for (const { t } of order) {
+      const q = parseDecimal(t.qty).value, z = parseDecimal(t.zar).value, f = parseDecimal(t.fee ?? 0).value;
+      let realised = '', basis = '';
+      if (t.type === 'sell') {
+        const s = statsFor(r.byCoin, t.coin);
+        const row = s.sellRows.find((x) => x.txId === t.id);
+        realised = row ? row.realised.toFixed(2) : '';
+        basis = row ? row.basisRelieved.toFixed(2) : '';
+      }
+      const unit = t.type === 'buy' ? z / (q + f) : z / q;
+      rows.push([t.datetime, t.type, t.coin, t.qty, f, unit.toFixed(2), z.toFixed(2), realised, basis].join(','));
+    }
+    return rows.join('\n') + '\n';
+  }
+
+  function migrateV1(rawV1, defaultCoins) {
+    const arr = JSON.parse(rawV1);
+    if (!Array.isArray(arr)) throw new Error('shape');
+    return {
+      version: 2,
+      coins: { ...defaultCoins },
+      tx: arr.map((b, i) => ({
+        id: typeof b.id === 'string' ? b.id : `v1-${i}`,
+        type: 'buy', datetime: b.datetime, coin: 'BTC',
+        zar: b.zar, qty: b.btc, fee: b.fee ?? 0, price: b.price,
+      })),
+    };
+  }
+
+  function validV1(rawV1) {
+    if (rawV1 == null) return false;
+    try {
+      const arr = JSON.parse(rawV1);
+      return Array.isArray(arr) && arr.every((b) => b && Number.isFinite(b.zar) && Number.isFinite(b.btc));
+    } catch { return false; }
+  }
+
+  function parseStored(rawV2, rawV1, defaultCoins) {
+    if (rawV2 != null) {
+      try {
+        const s = JSON.parse(rawV2);
+        const v = validateState(s);
+        if (v.ok) return { mode: 'v2', state: s };
+        return { mode: 'corrupt', raw: rawV2, reason: v.reason, hasV1: validV1(rawV1) };
+      } catch {
+        return { mode: 'corrupt', raw: rawV2, reason: 'parse', hasV1: validV1(rawV1) };
+      }
+    }
+    if (validV1(rawV1)) {
+      // Spec: "convert entries ..., validate via ledger replay, save under v2".
+      // A legacy array that fails replay is corrupt (backed up by the app, Start
+      // fresh offered); the v1 key itself is never touched.
+      const state = migrateV1(rawV1, defaultCoins);
+      const r = replay(state.tx);
+      if (!r.ok) return { mode: 'corrupt', raw: rawV1, reason: `replay-${r.reason}`, hasV1: false };
+      return { mode: 'migrated', state };
+    }
+    return { mode: 'none' };
+  }
+
+  function addCoinFromSearch(result, existing) {
+    const key = String(result?.id ?? '');
+    if (!key) return { ok: false, reason: 'no-id' };
+    if (existing[key] || Object.values(existing).some((c) => c.id === key)) return { ok: false, reason: 'duplicate' };
+    return { ok: true, key, entry: {
+      id: key, name: String(result.name ?? key),
+      sym: String(result.symbol ?? key).toUpperCase().slice(0, 4),
+      color: '#8e8e93', fg: '#fff',
+    } };
+  }
+
+  const canRemoveCoin = (key, txList) =>
+    txList.some((t) => t.coin === key) ? { ok: false, reason: 'referenced' } : { ok: true };
+
+  globalThis.LedgerCore = { parseDecimal, validDatetime, replay, statsFor, priceStats,
+    portfolio, validateState, buildCsv, migrateV1, parseStored, addCoinFromSearch, canRemoveCoin };
+  return globalThis.LedgerCore;
+})();
+/* LEDGER CORE END */
+
+(() => {
+  'use strict';
+
+  const REFRESH_MS = 30000;
+  const PRICES_URL = 'https://api.coingecko.com/api/v3/simple/price';
+
+  const BUILTIN_COINS = {
+    BTC:  { id: 'bitcoin',  name: 'Bitcoin',  sym: '₿',    color: '#f7931a', fg: '#000' },
+    ETH:  { id: 'ethereum', name: 'Ethereum', sym: 'Ξ',    color: '#8499f0', fg: '#000' },
+    SOL:  { id: 'solana',   name: 'Solana',   sym: 'SOL',  color: '#14f195', fg: '#000' },
+    XRP:  { id: 'ripple',   name: 'XRP',      sym: 'XRP',  color: '#4f83cc', fg: '#fff' },
+    ADA:  { id: 'cardano',  name: 'Cardano',  sym: 'ADA',  color: '#2a5ada', fg: '#fff' },
+    DOGE: { id: 'dogecoin', name: 'Dogecoin', sym: 'DOGE', color: '#c2a633', fg: '#000' },
+  };
+
+  // Your two BTC buys, exactly as recorded, in v2 tx shape (design doc §Storage).
+  // `price` keeps the prices you quoted; new buys get their price computed as
+  // zar / (qty + fee).
+  /* SEED START */
+  const SEED = [];
+  /* SEED END */
+
+  const $ = (sel) => document.querySelector(sel);
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+
+  const uid = () => (window.crypto && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : String(Date.now()) + Math.random().toString(36).slice(2);
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- state ----------
+  let selected = 'BTC';
+  let prices = {};        // coin -> ZAR price
+  let pricesFailed = false;
+  let fetchedAt = null;
+
+  // ---------- storage ----------
+  const KEY_V2 = 'crypto-dashboard.state.v2';
+  const KEY_V1 = 'btc-dashboard.buys.v1';
+  const CORRUPT_PREFIX = 'crypto-dashboard.state.corrupt-';
+  let state = null;
+
+  function boot() {
+    let rawV2 = null, rawV1 = null;
+    try { rawV2 = localStorage.getItem(KEY_V2); rawV1 = localStorage.getItem(KEY_V1); } catch { rawV2 = null; }
+    const res = LedgerCore.parseStored(rawV2, rawV1, BUILTIN_COINS);
+    if (res.mode === 'corrupt') {
+      let backedUp = false;
+      try { localStorage.setItem(CORRUPT_PREFIX + Date.now(), res.raw); backedUp = true; } catch { /* quota */ }
+      // version: 2 so that a later persist() in this session can never write a
+      // version-less state the next boot would quarantine as corrupt.
+      state = { version: 2, coins: { ...BUILTIN_COINS }, tx: [] };
+      const startFresh = ['Start fresh', () => { state = seedState(); persist(); location.reload(); }];
+      const actions = [];
+      if (res.hasV1) actions.push(['Roll back to v1', () => {
+        const m = LedgerCore.parseStored(null, rawV1, BUILTIN_COINS);
+        if (m.mode !== 'migrated') {
+          // validV1 can pass while replay still fails (e.g. non-positive zar):
+          // never assign a non-state to `state`; re-offer Start fresh instead.
+          showBanner('error', 'v1 could not be restored: ' + m.reason, [startFresh]);
+          return;
+        }
+        state = m.state; persist(); location.reload();
+      }]);
+      actions.push(startFresh);
+      // Only claim a backup exists when the write actually succeeded; under quota
+      // exhaustion say so and warn that Start fresh permanently discards the data.
+      showBanner('error', backedUp
+        ? 'Stored dashboard data was unreadable. A backup was saved under ' + CORRUPT_PREFIX + '…'
+        : 'Stored dashboard data was unreadable and no backup could be saved (storage full or unavailable). Starting fresh will permanently discard the unreadable data.',
+        actions);
+      return;
+    }
+    if (res.mode === 'migrated') { state = res.state; persist(); }
+    else if (res.mode === 'v2') { state = res.state; }
+    else { state = seedState(); persist(); }
+  }
+
+  const persist = () => {
+    try { localStorage.setItem(KEY_V2, JSON.stringify(state)); }
+    catch { showBanner('warn', 'Could not save to this browser\'s storage (quota or private mode). Changes are session-only.'); }
+  };
+
+  function seedState() {
+    return { version: 2, coins: { ...BUILTIN_COINS }, tx: SEED.map((b) => ({ ...b })) };
+  }
+
+  function showBanner(kind, text, actions = []) {
+    const b = document.getElementById('banner');
+    b.className = 'banner ' + kind;
+    b.hidden = false;
+    b.textContent = '';
+    b.append(document.createTextNode(text));
+    for (const [label, fn] of actions) {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'link-btn'; btn.textContent = label;
+      btn.addEventListener('click', fn);
+      b.append(btn);
+    }
+  }
+
+  // ---------- formatting ----------
+  const fmtZAR = (n) => 'R' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtBTC = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 8, maximumFractionDigits: 8 });
+  const fmtPrice = (n) => 'R' + n.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: n >= 1000 ? 2 : (n >= 1 ? 4 : 6),
+  });
+  const fmtSigned = (n) => (n < 0 ? '-' : '+') + fmtZAR(Math.abs(n));
+  const fmtPct = (n) => (n < 0 ? '-' : '+') + Math.abs(n).toFixed(2) + '%';
+
+  const dateParts = (iso) => {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return { date: String(iso || ''), time: '' };
+    return {
+      date: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+      time: d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }),
+    };
+  };
+
+  // ---------- number tweening (so live updates glide instead of snapping) ----------
+  function setNum(node, value, fmt) {
+    if (value == null) { node.textContent = '—'; node._num = null; return; }
+    const from = node._num;
+    node._num = value;
+    if (reduceMotion || from == null || from === value) { node.textContent = fmt(value); return; }
+    const t0 = performance.now();
+    const dur = 600;
+    const step = (t) => {
+      if (node._num !== value) return; // superseded by a newer update
+      const k = Math.min(1, (t - t0) / dur);
+      const eased = 1 - Math.pow(1 - k, 3);
+      node.textContent = fmt(from + (value - from) * eased);
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function setTone(node, value) {
+    node.classList.toggle('pos', value != null && value > 0);
+    node.classList.toggle('neg', value != null && value < 0);
+  }
+
+  // ---------- ledger (render side) ----------
+  // Replay the whole ledger once per render; every renderer reads core outputs.
+  const coreByCoin = () => {
+    const r = LedgerCore.replay(state.tx);
+    return r.ok ? r.byCoin : {};
+  };
+
+  // Coins with heldU > 0n, in registry order.
+  const heldCoins = (byCoin) =>
+    Object.keys(state.coins).filter((c) => byCoin[c] && byCoin[c].heldU > 0n);
+
+  const coinMeta = (coin) => state.coins[coin] ?? BUILTIN_COINS[coin];
+
+  // ---------- rendering ----------
+  function badgeFor(coin) {
+    const meta = coinMeta(coin);
+    const node = el('span', 'badge' + (meta.sym.length > 2 ? ' long' : ''), meta.sym);
+    node.style.background = meta.color;
+    node.style.color = meta.fg;
+    return node;
+  }
+
+  function renderHero(byCoin, held) {
+    // Selection may be 'ALL' or a fully-sold coin; the hero falls back to the
+    // first held coin, then 'BTC'.
+    const coin = held.includes(selected) ? selected : (held[0] || 'BTC');
+    const meta = coinMeta(coin);
+    const badge = $('#heroBadge');
+    badge.textContent = meta.sym;
+    badge.className = 'badge' + (meta.sym.length > 2 ? ' long' : '');
+    badge.style.background = meta.color;
+    badge.style.color = meta.fg;
+    $('#heroCoinLabel').textContent = `${meta.name} · Average purchase price`;
+    $('#heroUnit').textContent = '/ ' + coin;
+
+    const sub = $('#heroSub');
+    sub.textContent = '';
+
+    const s = LedgerCore.statsFor(byCoin, coin);
+    setNum($('#heroPrice'), s.headline, fmtZAR);
+
+    if (s.count === 0) {
+      sub.append(el('span', null, 'No buys yet for ' + meta.name + ' — add your first below.'));
+      return;
+    }
+
+    sub.append(el('span', null, `${fmtBTC(s.held)} ${coin} held`));
+
+    const price = prices[coin];
+    if (price != null) {
+      const p = LedgerCore.priceStats(s, price);
+      sub.append(el('span', 'sep', '·'), el('span', null, `live ${fmtPrice(price)}`));
+      sub.append(el('span', 'sep', '·'));
+      const pnlSpan = el('span', null,
+        p.pct != null ? `${fmtSigned(p.unrealised)} (${fmtPct(p.pct * 100)})` : fmtSigned(p.unrealised));
+      setTone(pnlSpan, p.unrealised);
+      sub.append(pnlSpan);
+    }
+
+    if (s.basis != null) {
+      sub.append(el('span', 'sep', '·'), el('span', null, `basis ${fmtZAR(s.basis)} incl. fees`));
+    }
+  }
+
+  function renderStats(byCoin) {
+    const p = LedgerCore.portfolio(byCoin, prices);
+    setNum($('#statInvested'), p.invested, fmtZAR);
+    setNum($('#statValue'), p.liveValue, fmtZAR);
+    setNum($('#statPnl'), p.unrealised, fmtSigned);
+    setTone($('#statPnl'), p.unrealised);
+    setNum($('#statRealised'), p.realised, fmtSigned);
+    setTone($('#statRealised'), p.realised);
+    $('#statCount').textContent = String(p.txCount);
+  }
+
+  function renderHoldings(byCoin, held) {
+    const grid = $('#holdingsGrid');
+    grid.textContent = '';
+    $('#holdingsSection').style.display = held.length ? '' : 'none';
+
+    for (const coin of held) {
+      const meta = coinMeta(coin);
+      const s = LedgerCore.statsFor(byCoin, coin);
+      const p = LedgerCore.priceStats(s, prices[coin]);
+      const priced = p.liveValue != null;
+
+      const card = el('button', 'hold-card' + (coin === selected ? ' selected' : ''));
+      card.type = 'button';
+      card.setAttribute('aria-pressed', coin === selected ? 'true' : 'false');
+      card.addEventListener('click', () => { selected = coin; syncFormCoin(); render(); });
+
+      const top = el('div', 'hold-top');
+      top.append(badgeFor(coin));
+      top.append(el('span', 'hold-name', meta.name));
+      top.append(el('span', 'hold-held num', `${fmtBTC(s.held)} ${coin}`));
+      card.append(top);
+
+      const grid3 = el('div', 'hold-grid');
+
+      const avgCell = el('div');
+      avgCell.append(el('span', 'label', 'Avg price'));
+      avgCell.append(el('span', 'value num', s.headline != null ? fmtZAR(s.headline) : '—'));
+      if (s.basis != null) avgCell.append(el('span', 'basis num', `basis ${fmtZAR(s.basis)} (incl. fees)`));
+      grid3.append(avgCell);
+
+      const liveCell = el('div');
+      liveCell.append(el('span', 'label', 'Live'));
+      const liveVal = el('span', 'value num');
+      setNum(liveVal, prices[coin], fmtPrice);
+      liveCell.append(liveVal);
+      grid3.append(liveCell);
+
+      const pnlCell = el('div');
+      pnlCell.append(el('span', 'label', 'P&L'));
+      const pnlVal = el('span', 'value num');
+      setNum(pnlVal, priced ? p.unrealised : null, fmtSigned);
+      setTone(pnlVal, priced ? p.unrealised : null);
+      const pctSpan = el('span', 'sub num', priced && p.pct != null ? fmtPct(p.pct * 100) : '—');
+      setTone(pctSpan, priced ? p.unrealised : null);
+      pnlCell.append(pnlVal, pctSpan);
+      grid3.append(pnlCell);
+
+      card.append(grid3);
+      grid.append(card);
+    }
+  }
+
+  function renderFilter(byCoin) {
+    const wrap = $('#coinFilter');
+    wrap.textContent = '';
+
+    const pill = (label, value) => {
+      const b = el('button', 'coin-pill' + (selected === value ? ' selected' : ''), label);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', selected === value ? 'true' : 'false');
+      b.addEventListener('click', () => { selected = value; syncFormCoin(); render(); });
+      return b;
+    };
+
+    wrap.append(pill('All coins', 'ALL'));
+    for (const coin of Object.keys(state.coins)) {
+      if (byCoin[coin]) wrap.append(pill(coin, coin));
+    }
+  }
+
+  function renderBuys(byCoin) {
+    $('#buysTitle').textContent = selected === 'ALL'
+      ? 'All coins'
+      : `${coinMeta(selected).name} buys`;
+    const list = $('#buyList');
+    list.textContent = '';
+
+    // Display order: datetime desc, ties by insertion desc (newest entry first).
+    const sorted = state.tx
+      .map((t, i) => ({ t, i }))
+      .filter(({ t }) => selected === 'ALL' || t.coin === selected)
+      .sort((a, b) => (a.t.datetime < b.t.datetime ? 1 : a.t.datetime > b.t.datetime ? -1 : b.i - a.i));
+
+    if (sorted.length === 0) {
+      list.appendChild(el('li', 'empty', 'No buys yet. Add your first one below.'));
+      return;
+    }
+
+    for (const { t } of sorted) {
+      const { date, time } = dateParts(t.datetime);
+      const qty = LedgerCore.parseDecimal(t.qty).value;
+      const fee = LedgerCore.parseDecimal(t.fee ?? 0).value;
+      const zar = LedgerCore.parseDecimal(t.zar).value;
+      const price = t.price ?? (t.type === 'buy' ? zar / (qty + fee) : zar / qty);
+
+      const row = el('li', 'buy-row');
+      row.dataset.id = t.id;
+
+      const when = el('div', 'buy-when');
+      when.appendChild(el('span', 'buy-date', date));
+      if (time) when.appendChild(el('span', 'buy-time num', time));
+      row.appendChild(when);
+
+      const spent = el('div', 'metric');
+      spent.appendChild(el('span', 'label', t.type === 'buy' ? 'Spent' : 'Received'));
+      spent.appendChild(el('span', 'value num', fmtZAR(zar)));
+      row.appendChild(spent);
+
+      const received = el('div', 'metric');
+      received.appendChild(el('span', 'label', t.type === 'buy' ? 'Received' : 'Sold'));
+      received.appendChild(el('span', 'value num', `${fmtBTC(qty)} ${t.coin}`));
+      if (fee > 0) received.appendChild(el('span', 'sub num', `fee ${fmtBTC(fee)}`));
+      row.appendChild(received);
+
+      const unit = el('div', 'metric');
+      unit.appendChild(el('span', 'label', 'Price'));
+      unit.appendChild(el('span', 'value num', price != null ? fmtZAR(price) : '—'));
+      unit.appendChild(el('span', 'sub', 'per ' + t.coin));
+      row.appendChild(unit);
+
+      const edit = el('button', 'edit', 'Edit');
+      edit.type = 'button';
+      edit.dataset.edit = t.id;
+      edit.setAttribute('aria-label', `Edit transaction on ${date}${time ? ' ' + time : ''}`);
+      row.appendChild(edit);
+
+      const remove = el('button', 'remove', 'Remove');
+      remove.type = 'button';
+      remove.dataset.remove = t.id;
+      remove.setAttribute('aria-label', `Remove ${t.type} from ${date}${time ? ' ' + time : ''}`);
+      row.appendChild(remove);
+
+      list.appendChild(row);
+    }
+  }
+
+  function renderFooter() {
+    const meta = $('#priceMeta');
+    if (pricesFailed) {
+      meta.textContent = 'unavailable — will retry automatically';
+    } else if (fetchedAt) {
+      meta.textContent = 'updated ' + fetchedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    } else {
+      meta.textContent = 'fetching…';
+    }
+  }
+
+  const render = () => {
+    const byCoin = coreByCoin();
+    const held = heldCoins(byCoin);
+    renderHero(byCoin, held);
+    renderStats(byCoin);
+    renderHoldings(byCoin, held);
+    renderFilter(byCoin);
+    renderBuys(byCoin);
+    renderFooter();
+  };
+
+  // ---------- live prices ----------
+  let fetching = false;
+
+  async function refreshPrices() {
+    const coins = heldCoins(coreByCoin());
+    if (fetching) return;
+    if (coins.length === 0) { prices = {}; pricesFailed = false; render(); return; }
+    fetching = true;
+    $('#refreshBtn').disabled = true;
+    try {
+      const ids = coins.map((c) => BUILTIN_COINS[c].id).join(',');
+      const res = await fetch(`${PRICES_URL}?ids=${ids}&vs_currencies=zar`, { headers: { accept: 'application/json' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const next = {};
+      for (const c of coins) {
+        const zar = data[BUILTIN_COINS[c].id] && data[BUILTIN_COINS[c].id].zar;
+        if (typeof zar === 'number' && Number.isFinite(zar)) next[c] = zar;
+      }
+      prices = next;
+      pricesFailed = false;
+      fetchedAt = new Date();
+    } catch (_) {
+      pricesFailed = true;
+    }
+    fetching = false;
+    $('#refreshBtn').disabled = false;
+    render();
+  }
+
+  // ---------- add form ----------
+  const form = $('#buyForm');
+  const coinSelect = $('#f-coin');
+  const previewEl = $('#formPreview');
+  const errorEl = $('#formError');
+
+  let formMode = 'buy';
+  let editingId = null;
+  const modeBuyBtn = $('#modeBuy');
+  const modeSellBtn = $('#modeSell');
+  const formTitleEl = $('#formTitle');
+  const formHintEl = $('#formHint');
+  const submitBtn = form.querySelector('.btn-primary');
+  const cancelBtn = $('#formCancel');
+
+  const heldCoinList = () => {
+    const rep = LedgerCore.replay(state.tx);
+    return rep.ok ? Object.keys(rep.byCoin).filter((c) => rep.byCoin[c].heldU > 0n) : [];
+  };
+
+  const refreshCoinOptions = () => {
+    const held = new Set(heldCoinList());
+    const prev = coinSelect.value;
+    coinSelect.textContent = '';
+    const editCoin = editingId != null ? (state.tx.find((t) => t.id === editingId) || {}).coin : null;
+    for (const [code, meta] of Object.entries(state.coins)) {
+      if (formMode === 'sell' && !held.has(code) && code !== editCoin) continue;
+      const opt = el('option', null, code + ' — ' + meta.name);
+      opt.value = code;
+      coinSelect.append(opt);
+    }
+    if (coinSelect.querySelector('option[value="' + prev + '"]')) coinSelect.value = prev;
+    else if (coinSelect.options.length) coinSelect.value = coinSelect.options[0].value;
+  };
+
+  const applyMode = () => {
+    modeBuyBtn.classList.toggle('selected', formMode === 'buy');
+    modeSellBtn.classList.toggle('selected', formMode === 'sell');
+    modeBuyBtn.setAttribute('aria-pressed', String(formMode === 'buy'));
+    modeSellBtn.setAttribute('aria-pressed', String(formMode === 'sell'));
+    modeBuyBtn.disabled = editingId != null;
+    modeSellBtn.disabled = editingId != null;
+    $('#lblQty').textContent = formMode === 'buy' ? 'Coins received' : 'Coins sold';
+    $('#lblZar').textContent = formMode === 'buy' ? 'Amount spent (ZAR)' : 'Amount received (ZAR)';
+    $('#lblFee').textContent = 'Fee (coins)';
+    submitBtn.textContent = editingId ? 'Save changes' : (formMode === 'buy' ? 'Add buy' : 'Add sell');
+    formTitleEl.textContent = editingId
+      ? (formMode === 'buy' ? 'Edit buy' : 'Edit sell')
+      : (formMode === 'buy' ? 'Add a buy' : 'Add a sell');
+    $('#addSection').setAttribute('aria-label', formTitleEl.textContent);
+    formHintEl.textContent = editingId
+      ? 'Changes revalidate the whole ledger before saving.'
+      : (formMode === 'buy'
+        ? 'Bought more? Log it and your average updates instantly.'
+        : 'Selling? Log it and realised P&L updates instantly.');
+    cancelBtn.classList.toggle('show', editingId != null);
+    refreshCoinOptions();
+  };
+
+  const exitEdit = () => { editingId = null; applyMode(); };
+
+  modeBuyBtn.addEventListener('click', () => { if (editingId == null) { formMode = 'buy'; applyMode(); } });
+  modeSellBtn.addEventListener('click', () => { if (editingId == null) { formMode = 'sell'; applyMode(); } });
+  cancelBtn.addEventListener('click', () => {
+    exitEdit();
+    form.reset();
+    syncFormCoin();
+    $('#f-datetime').value = nowLocalInput();
+    errorEl.textContent = '';
+    updatePreview();
+  });
+
+  // Selection may be 'ALL' or a fully-sold coin (no form option); keep the last
+  // valid coin selected in that case.
+  const syncFormCoin = () => { if (state.coins[selected]) coinSelect.value = selected; };
+
+  const nowLocalInput = () => {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
+
+  const updatePreview = () => {
+    const zar = parseFloat($('#f-zar').value);
+    const amt = parseFloat($('#f-btc').value);
+    const fee = parseFloat($('#f-fee').value) || 0;
+    const gross = amt + fee;
+    previewEl.textContent = (Number.isFinite(zar) && zar > 0 && Number.isFinite(gross) && gross > 0)
+      ? `≈ ${fmtZAR(zar / gross)} per coin`
+      : '≈ R— per coin';
+  };
+
+  form.addEventListener('input', updatePreview);
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const coin = coinSelect.value;
+    const datetime = $('#f-datetime').value;
+    const zar = parseFloat($('#f-zar').value);
+    const amt = parseFloat($('#f-btc').value);
+    const feeRaw = $('#f-fee').value.trim();
+    const fee = feeRaw === '' ? 0 : parseFloat(feeRaw);
+
+    const valid = state.coins[coin] && datetime
+      && Number.isFinite(zar) && zar > 0
+      && Number.isFinite(amt) && amt > 0
+      && Number.isFinite(fee) && fee >= 0;
+
+    if (!valid) {
+      errorEl.textContent = 'Please enter a coin, a date, a ZAR amount above 0, and a coin amount above 0.';
+      return;
+    }
+
+    // The form is novalidate, so step/min guards are inert: enforce the ledger's
+    // <=8-decimal rule here, or a bad amount would persist and quarantine the
+    // entire ledger as corrupt on the next boot.
+    if (!LedgerCore.parseDecimal(amt).ok || !LedgerCore.parseDecimal(zar).ok || !LedgerCore.parseDecimal(fee).ok) {
+      errorEl.textContent = 'Qty, ZAR and fee may have at most 8 decimal places.';
+      return;
+    }
+
+    if (editingId == null && formMode === 'sell' && !heldCoinList().includes(coin)) {
+      errorEl.textContent = 'You can only sell coins you currently hold.';
+      return;
+    }
+
+    const entry = editingId
+      ? { id: editingId, type: formMode, datetime, coin, qty: amt, zar, fee }
+      : { id: uid(), type: formMode, datetime, coin, qty: amt, zar, fee };
+    const trial = editingId
+      ? state.tx.map((t) => (t.id === editingId ? entry : t))
+      : state.tx.concat([entry]);
+    const rep = LedgerCore.replay(trial);
+    if (!rep.ok) {
+      errorEl.textContent = rep.reason === 'over-sell'
+        ? 'This sell exceeds what that coin holds after replaying the ledger.'
+        : 'Ledger rejected this change (' + rep.reason + ').';
+      return;
+    }
+
+    errorEl.textContent = '';
+    state.tx = trial;
+    persist();
+    const changedId = entry.id;
+    exitEdit();
+    selected = coin;
+    render();
+    const row = rowForId(changedId);
+    if (row) row.classList.add('flash');
+    form.reset();
+    syncFormCoin();
+    applyMode();
+    $('#f-datetime').value = nowLocalInput();
+    updatePreview();
+    if (prices[coin] == null) refreshPrices();
+  });
+
+  const rowForId = (id) => document.querySelector(`.buy-row[data-id="${id}"]`);
+
+  // ---------- remove ----------
+  $('#buyList').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-remove]');
+    if (!btn) return;
+    const id = btn.dataset.remove;
+    if (!window.confirm('Remove this buy from your records?')) return;
+    state.tx = state.tx.filter((t) => t.id !== id);
+    persist();
+    render();
+    applyMode();
+    if (heldCoins(coreByCoin()).length === 0) prices = {};
+  });
+
+  // ---------- edit ----------
+  $('#buyList').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-edit]');
+    if (!btn) return;
+    const t = state.tx.find((x) => x.id === btn.dataset.edit);
+    if (!t) return;
+    editingId = t.id;
+    formMode = t.type;
+    applyMode();
+    coinSelect.value = t.coin;
+    $('#f-datetime').value = t.datetime;
+    $('#f-zar').value = t.zar;
+    $('#f-btc').value = t.qty;
+    $('#f-fee').value = t.fee ? String(t.fee) : '';
+    errorEl.textContent = '';
+    updatePreview();
+    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  // ---------- reveal on scroll ----------
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        observer.unobserve(entry.target);
+      }
+    }
+  }, { threshold: 0.12 });
+
+  document.querySelectorAll('.reveal').forEach((node) => observer.observe(node));
+
+  // ---------- init ----------
+  boot();
+  applyMode();
+  syncFormCoin();
+  $('#f-datetime').value = nowLocalInput();
+  render();
+  refreshPrices();
+  setInterval(refreshPrices, REFRESH_MS);
+  $('#refreshBtn').addEventListener('click', refreshPrices);
+})();
+</script>
+</body>
+</html>
