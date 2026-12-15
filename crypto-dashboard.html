@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Personal crypto average purchase price tracker with live prices. Single file, stored locally.">
 <title>Crypto — Average Purchase Price</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23ff9f0a'/%3E%3Ctext x='50' y='70' font-size='62' text-anchor='middle' fill='black' font-family='sans-serif' font-weight='bold'%3E%E2%82%BF%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%232dd4bf'/%3E%3Ctext x='50' y='70' font-size='62' text-anchor='middle' fill='black' font-family='sans-serif' font-weight='bold'%3E%E2%82%BF%3C/text%3E%3C/svg%3E">
 <script>document.documentElement.classList.add('js');</script>
 <style>
   /* ============ korea_hkg design language — "if Apple had a crypto UI" ============
@@ -14,12 +14,17 @@
      pill capsules, signature easing cubic-bezier(.22,.9,.24,1), staggered
      fade-up reveals, press-scale feedback. Behavior hooks (classes/ids) preserved. */
   :root {
-    --bg: #000;
+    --bg: #050505;
     --fg: #f5f5f7;
     --muted: #8e8e93;
-    --card: rgba(255, 255, 255, 0.07);
-    --card-hover: rgba(255, 255, 255, 0.10);
-    --card-border: rgba(255, 255, 255, 0.11);
+    --accent: #2dd4bf;
+    --accent-deep: #14b8a6;
+    --accent-glow: rgba(45, 212, 191, 0.45);
+    --accent-soft: rgba(45, 212, 191, 0.14);
+    --card: rgba(255, 255, 255, 0.04);
+    --card-hover: rgba(255, 255, 255, 0.08);
+    --card-border: rgba(255, 255, 255, 0.09);
+    --rim: inset 0 1px 0 rgba(255, 255, 255, 0.12);
     --hairline: rgba(255, 255, 255, 0.06);
     --ease: cubic-bezier(0.22, 0.9, 0.24, 1);
     --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
@@ -50,9 +55,19 @@
     z-index: -1;
     pointer-events: none;
     background:
-      radial-gradient(90vmax 70vmax at 0% 0%, rgba(123, 108, 255, 0.10), transparent 60%),
-      radial-gradient(90vmax 70vmax at 100% 100%, rgba(41, 151, 255, 0.08), transparent 60%),
-      radial-gradient(70vmax 50vmax at 50% 120%, rgba(255, 159, 10, 0.05), transparent 60%);
+      radial-gradient(90vmax 70vmax at 0% 0%, rgba(20, 184, 166, 0.10), transparent 60%),
+      radial-gradient(90vmax 70vmax at 100% 100%, rgba(45, 212, 191, 0.06), transparent 60%),
+      radial-gradient(70vmax 50vmax at 50% 120%, rgba(20, 184, 166, 0.05), transparent 60%);
+  }
+  /* ~3% film-grain noise overlay (ops / glass-neon) */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    pointer-events: none;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
   .num { font-variant-numeric: tabular-nums; }
@@ -69,7 +84,7 @@
     align-items: center;
     gap: 14px;
     padding: 14px max(20px, env(safe-area-inset-left, 0px)) 14px max(20px, env(safe-area-inset-right, 0px));
-    background: rgba(0, 0, 0, 0.55);
+    background: rgba(5, 5, 5, 0.6);
     backdrop-filter: blur(20px) saturate(180%);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     border-bottom: 1px solid var(--hairline);
@@ -78,16 +93,42 @@
   .topbar-pills { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
   .topbar-pills::-webkit-scrollbar { display: none; }
   .topbar-refresh { flex: none; }
+  .topbar-nav { display: flex; gap: 2px; flex: none; }
+  .topbar-nav a { color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 999px; transition: background 0.3s var(--ease), color 0.3s var(--ease); }
+  .topbar-nav a:hover, .topbar-nav a:focus-visible { background: var(--card-hover); color: var(--fg); }
+  .dash > *, .util-column > *, #marketSection .market-card { scroll-margin-top: 84px; }
+  .add-pill {
+    position: fixed; right: 20px; bottom: 24px; z-index: 20;
+    border: none; border-radius: 999px; padding: 12px 20px;
+    background: linear-gradient(180deg, #2dd4bf, #14b8a6); color: #042f2a;
+    font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+    transition: filter 0.3s var(--ease), transform 0.3s var(--ease);
+  }
+  .add-pill { box-shadow: 0 0 22px var(--accent-glow); }
+  .add-pill:hover { filter: brightness(1.08); }
+  .add-pill:active { transform: scale(0.98); }
+
+  /* ---------- collapsible sections (<details>) ---------- */
+  .collapsible > summary { list-style: none; cursor: pointer; position: relative; padding-right: 28px; }
+  .collapsible > summary::-webkit-details-marker { display: none; }
+  .collapsible > summary::after { content: "▸"; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); color: var(--muted); transition: transform 0.3s var(--ease); }
+  .collapsible[open] > summary::after { transform: translateY(-50%) rotate(90deg); }
+  .collapsible > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+  .collapsible:not([open]) > summary { margin-bottom: 0; }
+  .collapsible:not(.panel):not([open]) { background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius); padding: 18px 20px; }
 
   /* ---------- grid ---------- */
   .dash { max-width: 1440px; margin: 0 auto; padding: 76px 18px 18px; display: grid; gap: 14px; grid-template-columns: 1fr; }
   .block { max-width: none; margin: 0; padding: 0; }
 
-  /* ---------- flat glass cards: fill + hairline, no shadow, no blur ---------- */
+  /* ---------- frosted glass cards: fill + hairline + blur + top rim light ---------- */
   .panel, .market-card, .form-card, .shelf {
     background: var(--card);
     border: 1px solid var(--card-border);
     border-radius: var(--radius);
+    box-shadow: var(--rim);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
   }
   .panel, .market-card, .form-card { padding: 20px; }
 
@@ -99,6 +140,9 @@
     background: transparent;
     border: none;
     border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
   .shelf .hero { padding: 24px; }
 
@@ -114,7 +158,7 @@
     font-weight: 700;
     letter-spacing: -0.045em;
     line-height: 0.95;
-    background: linear-gradient(100deg, #ffffff 30%, #79b7ff 100%);
+    background: linear-gradient(100deg, #ffffff 30%, #5eead4 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -131,6 +175,9 @@
   .market-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
   .market-head h3 { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
   .market-change { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .range-pills { display: inline-flex; gap: 4px; margin-left: auto; }
+  .range-pill { font: inherit; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: var(--muted); cursor: pointer; }
+  .range-pill[aria-pressed="true"] { background: var(--accent-soft); border-color: rgba(45, 212, 191, 0.45); color: var(--accent); box-shadow: 0 0 12px rgba(45, 212, 191, 0.28); }
   .market-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
   .tax-bnb { color: var(--orange); font-size: 12px; }
 
@@ -161,9 +208,10 @@
   .coin-pill:hover { background: var(--card-hover); }
   .coin-pill:active { transform: scale(0.98); }
   .coin-pill.selected, .coin-pill[aria-pressed="true"] {
-    background: rgba(41, 151, 255, 0.18);
-    border-color: rgba(41, 151, 255, 0.38);
-    color: var(--blue);
+    background: rgba(45, 212, 191, 0.18);
+    border-color: rgba(45, 212, 191, 0.45);
+    color: var(--accent);
+    box-shadow: 0 0 14px rgba(45, 212, 191, 0.30), inset 0 0 8px rgba(45, 212, 191, 0.10);
   }
   .coin-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
   #toolsSection .coin-filter { margin-bottom: 0; }
@@ -177,7 +225,7 @@
     transition: background 0.3s var(--ease);
   }
   .hold-card:hover { background: var(--card-hover); }
-  .hold-card.selected { background: rgba(255, 255, 255, 0.06); box-shadow: inset 2px 0 0 var(--blue); }
+  .hold-card.selected { background: rgba(45, 212, 191, 0.06); box-shadow: inset 2px 0 0 var(--accent), 0 0 18px rgba(45, 212, 191, 0.10); }
   .hold-top { display: flex; align-items: center; gap: 10px; }
   .hold-name { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
   .hold-held { margin-left: auto; font-size: 13px; color: var(--muted); }
@@ -200,7 +248,7 @@
   .buy-row:first-child { border-top: none; }
   .buy-row:hover { background: rgba(255, 255, 255, 0.03); }
   .buy-row.flash { animation: flash 1.4s var(--ease); }
-  @keyframes flash { 0% { background: rgba(41, 151, 255, 0.14); } 100% { background: transparent; } }
+  @keyframes flash { 0% { background: rgba(45, 212, 191, 0.14); } 100% { background: transparent; } }
   .buy-date { display: block; font-size: 14px; font-weight: 600; }
   .buy-time { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
   .edit, .remove {
@@ -208,8 +256,8 @@
     cursor: pointer; padding: 6px 10px; border-radius: 999px;
     transition: background 0.3s var(--ease), color 0.3s var(--ease);
   }
-  .edit { color: var(--blue); }
-  .edit:hover { background: rgba(41, 151, 255, 0.14); }
+  .edit { color: var(--accent); }
+  .edit:hover { background: rgba(45, 212, 191, 0.14); }
   .remove { color: var(--muted); }
   .remove:hover { background: rgba(255, 55, 95, 0.14); color: var(--red); }
   .empty { text-align: center; color: var(--muted); padding: 24px; font-size: 14px; }
@@ -223,6 +271,17 @@
   .donut-legend li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
   .donut-legend .lg-name { font-weight: 600; }
   .donut-legend .lg-val { margin-left: auto; color: var(--muted); }
+  .alloc-block, .insight-block { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hairline); }
+  .insight-block .mood-metrics { border-top: none; padding-top: 0; margin-top: 0; }
+  .alloc-block h4, .insight-block h4 { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .alloc-targets { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  .alloc-targets label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+  .alloc-targets input { width: 100%; min-width: 0; font: inherit; font-size: 13px; color: var(--fg); background: transparent; border: 1px solid rgba(255,255,255,0.14); border-radius: 8px; padding: 4px 8px; }
+  .alloc-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .alloc-drift { list-style: none; margin-top: 12px; display: grid; gap: 6px; }
+  .alloc-drift li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .alloc-drift .al-name { font-weight: 600; }
+  .alloc-drift .al-act { margin-left: auto; color: var(--muted); }
   .mood-readout { text-align: center; margin-top: 4px; }
   .mood-value { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; }
   .mood-class { font-size: 13px; color: var(--muted); margin-top: 2px; min-height: 1.2em; }
@@ -243,33 +302,31 @@
   }
   .field input:focus, .field select:focus {
     outline: none;
-    border-color: rgba(41, 151, 255, 0.5);
-    box-shadow: 0 0 0 3px rgba(41, 151, 255, 0.18);
+    border-color: rgba(45, 212, 191, 0.5);
+    box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.18);
   }
   .field input::placeholder { color: rgba(255, 255, 255, 0.28); }
   .field input[type="datetime-local"] { color-scheme: dark; }
-  .mode-toggle {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
-    background: rgba(28, 28, 30, 0.72);
-    border: 1px solid var(--card-border);
-    border-radius: 999px; padding: 4px; margin-bottom: 18px;
-    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  .field[hidden] { display: none; }
+  .field.wide { grid-column: 1 / -1; }
+  .field select:disabled { opacity: 0.55; cursor: not-allowed; }
+  .buy-tags { display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .tx-type, .tx-exch {
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
   }
-  .mode-btn {
-    border: none; background: transparent; color: var(--muted);
-    font: inherit; font-size: 14px; font-weight: 600;
-    padding: 9px; border-radius: 999px; cursor: pointer;
-    transition: background 0.3s var(--ease), color 0.3s var(--ease);
-  }
-  .mode-btn.selected { background: rgba(255, 255, 255, 0.14); color: var(--fg); }
+  .tx-type { background: rgba(45, 212, 191, 0.18); color: var(--accent); }
+  .tx-exch { background: var(--card); border: 1px solid var(--card-border); color: var(--muted); }
+  .tx-note { display: block; margin-top: 5px; max-width: 100%; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .btn-primary {
     display: block; width: 100%;
     border: none; border-radius: 999px;
-    background: linear-gradient(180deg, #409cff, #0a84ff);
-    color: #fff; font: inherit; font-size: 15px; font-weight: 600;
+    background: linear-gradient(180deg, #2dd4bf, #14b8a6);
+    color: #042f2a; font: inherit; font-size: 15px; font-weight: 600;
     padding: 14px; cursor: pointer;
     transition: filter 0.3s var(--ease), transform 0.3s var(--ease);
   }
+  .btn-primary { box-shadow: 0 0 18px rgba(45, 212, 191, 0.25); }
   .btn-primary:hover { filter: brightness(1.08); }
   .btn-primary:active { transform: scale(0.98); }
   .btn-cancel { display: none; width: 100%; margin-top: 8px; border: none; background: transparent; color: var(--muted); font: inherit; font-size: 14px; padding: 10px; border-radius: 999px; cursor: pointer; }
@@ -285,7 +342,7 @@
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid var(--card-border); border-radius: 14px; padding: 12px 14px;
   }
-  .search-row input[type="search"]:focus { outline: none; border-color: rgba(41, 151, 255, 0.5); box-shadow: 0 0 0 3px rgba(41, 151, 255, 0.18); }
+  .search-row input[type="search"]:focus { outline: none; border-color: rgba(45, 212, 191, 0.5); box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.18); }
   .search-row input::placeholder { color: rgba(255, 255, 255, 0.28); }
   .search-row .btn-primary { width: auto; flex: none; padding: 12px 24px; }
   .search-results { list-style: none; margin-top: 12px; display: grid; gap: 8px; }
@@ -301,7 +358,17 @@
     background: var(--card); border: 1px solid var(--card-border); border-radius: 14px;
   }
   .custom-coin-name { font-size: 14px; font-weight: 600; }
-  .link-btn { border: none; background: transparent; color: var(--blue); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; padding: 6px 10px; border-radius: 999px; }
+  #csvImportNote { margin: 10px 0 0; text-align: left; min-height: 0; }
+  .import-preview {
+    margin-top: 12px; padding: 14px 16px; display: grid; gap: 8px; font-size: 13px;
+    background: var(--card); border: 1px solid var(--card-border); border-radius: 14px;
+  }
+  .import-preview h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .import-preview ul { margin: 0; padding-left: 18px; color: var(--muted); }
+  .import-preview .warn { color: var(--orange); }
+  .backup-nudge { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; font-size: 13px; color: var(--orange); border: 1px solid rgba(255, 159, 10, 0.45); background: rgba(255, 159, 10, 0.08); }
+  .import-preview .coin-filter { margin: 4px 0 0; }
+  .link-btn { border: none; background: transparent; color: var(--accent); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; padding: 6px 10px; border-radius: 999px; }
   .link-btn:hover { text-decoration: underline; }
 
   /* ---------- tax ---------- */
@@ -363,16 +430,40 @@
     .dash { grid-template-columns: repeat(12, 1fr); }
     .shelf { grid-column: 1 / -1; }
     #marketSection, #marketSection .market-grid { display: contents; }
+    .g-equity { grid-column: 1 / -1; }
     .g-spark { grid-column: span 7; }
     .g-donut { grid-column: span 5; }
     #holdingsSection { grid-column: span 4; }
     #buysSection { grid-column: span 8; }
     #taxSection { grid-column: 1 / -1; }
     #addSection { grid-column: span 6; }
-    .util-column { grid-column: span 6; grid-template-rows: 1fr 1fr; }
+    .util-column { grid-column: span 6; align-content: start; }
   }
   @media (max-width: 900px) {
     .tax-grid { grid-template-columns: 1fr; }
+  }
+  @media print {
+    .topbar, .add-pill, .banner, .mood-pane, #addSection, #coinsSection, #toolsSection,
+    #marketSection, #holdingsSection, #buysSection, .shelf, footer,
+    #taxSection [aria-label="Tax report exports"] { display: none !important; }
+    body { background: #fff; color: #000; }
+    body::before, body::after { display: none; }
+    .dash { display: block; max-width: none; padding: 0; }
+    .reveal, .js .reveal { opacity: 1; transform: none; }
+    #taxSection { background: none; border: none; padding: 0; color: #000; }
+    #taxSection > summary::after { display: none; }
+    .tax-grid { grid-template-columns: 1fr; }
+    .tax-table tr, .tax-row { break-inside: avoid; }
+    .tax-table th, .tax-row .k, .tax-disclaimer, .market-note, .section-head p { color: #333; }
+    .tax-table td, .tax-table th { border-bottom-color: #bbb; }
+    .coin-pill { border-color: #888; background: none; color: #000; }
+  }
+  @media (max-width: 900px) {
+    .topbar { flex-wrap: wrap; row-gap: 6px; }
+    .topbar-nav { order: 3; flex: 1 0 100%; overflow-x: auto; scrollbar-width: none; }
+    .topbar-nav::-webkit-scrollbar { display: none; }
+    .dash { padding-top: 116px; }
+    .dash > *, .util-column > *, #marketSection .market-card { scroll-margin-top: 124px; }
   }
   @media (max-width: 720px) {
     .buy-row { grid-template-columns: 1fr 1fr; }
@@ -384,6 +475,14 @@
 
 <header class="topbar">
   <div class="topbar-brand"><span class="badge" aria-hidden="true">₿</span><span>Portfolio</span></div>
+  <nav class="topbar-nav" aria-label="Jump to section">
+    <a href="#holdingsSection" aria-label="Jump to Holdings">Holdings</a>
+    <a href="#marketSection" aria-label="Jump to Market">Market</a>
+    <a href="#buysSection" aria-label="Jump to Transactions">Tx</a>
+    <a href="#taxSection" aria-label="Jump to Tax report">Tax</a>
+    <a href="#addSection" aria-label="Jump to Add a transaction">Add</a>
+    <a href="#toolsSection" aria-label="Jump to Backup and export">Tools</a>
+  </nav>
   <div class="coin-filter topbar-pills" id="coinFilter" role="group" aria-label="Filter by coin"></div>
   <button type="button" class="coin-pill topbar-refresh" id="refreshBtn">Refresh now</button>
 </header>
@@ -440,12 +539,26 @@
 
   <section class="block" id="marketSection" aria-label="Market">
     <div class="market-grid">
+      <article class="market-card reveal g-equity" aria-label="Portfolio value over time">
+        <div class="market-head">
+          <h3 id="equityTitle">Portfolio value</h3>
+          <span class="market-change num" id="equityChange">—</span>
+        </div>
+        <canvas id="equityCanvas" class="market-canvas" role="img" aria-label="ZAR value of your crypto holdings over the selected range"></canvas>
+        <p class="market-note" id="equityNote"></p>
+      </article>
       <article class="market-card reveal g-spark" aria-label="30-day price trend">
         <div class="market-head">
-          <h3>30-day trend</h3>
+          <h3 id="sparkTitle">30-day trend</h3>
+          <div class="range-pills" id="rangePills" role="group" aria-label="Chart range">
+            <button type="button" class="range-pill" data-days="7" aria-pressed="false">7d</button>
+            <button type="button" class="range-pill" data-days="30" aria-pressed="true">30d</button>
+            <button type="button" class="range-pill" data-days="90" aria-pressed="false">90d</button>
+            <button type="button" class="range-pill" data-days="365" aria-pressed="false">1y</button>
+          </div>
           <span class="market-change num" id="sparkChange">—</span>
         </div>
-        <canvas id="sparkCanvas" class="market-canvas" role="img" aria-label="30-day ZAR price trend for the selected coin"></canvas>
+        <canvas id="sparkCanvas" class="market-canvas" role="img" aria-label="ZAR price trend for the selected coin"></canvas>
         <p class="market-note" id="sparkNote"></p>
       </article>
       <article class="market-card reveal g-donut" aria-label="Allocation by live value">
@@ -453,6 +566,16 @@
         <canvas id="donutCanvas" class="market-canvas donut-canvas" role="img" aria-label="Allocation donut by live value"></canvas>
         <ul class="donut-legend" id="donutLegend"></ul>
         <p class="market-note" id="donutNote"></p>
+        <div class="alloc-block" aria-label="Allocation targets">
+          <h4>Target %</h4>
+          <div class="alloc-targets" id="allocTargets"></div>
+          <div class="alloc-actions">
+            <button type="button" class="coin-pill" id="allocSave">Save targets</button>
+            <button type="button" class="coin-pill" id="allocClear">Clear</button>
+          </div>
+          <p class="market-note" id="allocError" role="alert"></p>
+          <ul class="alloc-drift" id="allocDrift"></ul>
+        </div>
       </article>
     </div>
   </section>
@@ -463,22 +586,37 @@
       <p>Tap a coin to switch the dashboard. Prices refresh every 30 seconds.</p>
     </div>
     <div class="holdings" id="holdingsGrid"></div>
+    <div class="insight-block" id="tradeQuality" aria-label="Trade quality">
+      <h4>Trade quality</h4>
+      <div class="mood-metrics">
+        <div class="mood-metric"><span class="label">Best realised</span><span class="value num" id="tqBest">—</span></div>
+        <div class="mood-metric"><span class="label">Worst realised</span><span class="value num" id="tqWorst">—</span></div>
+        <div class="mood-metric"><span class="label">Win rate</span><span class="value num" id="tqWinRate">—</span></div>
+        <div class="mood-metric"><span class="label">Fee drag</span><span class="value num" id="tqFeeDrag">—</span></div>
+      </div>
+      <p class="market-note" id="tqNote"></p>
+    </div>
+    <div class="insight-block" id="avgFifoPanel" aria-label="Average cost versus FIFO">
+      <h4>Avg cost vs FIFO</h4>
+      <ul class="alloc-drift" id="avgFifoRows"></ul>
+      <p class="market-note">Holdings P&amp;L uses average cost; Tax uses FIFO — SARS</p>
+    </div>
   </section>
 
-  <section class="block panel" id="buysSection" aria-label="Buys">
+  <section class="block panel" id="buysSection" aria-label="Transactions">
     <div class="section-head reveal">
-      <h2 id="buysTitle">Buys</h2>
+      <h2 id="buysTitle">Transactions</h2>
       <span class="head-count num" id="txCount"></span>
       <p>Newest first. Everything is stored in this browser only.</p>
     </div>
     <ul class="buy-list" id="buyList"></ul>
   </section>
 
-  <section class="block panel" id="taxSection" aria-label="Tax report">
-    <div class="section-head reveal">
+  <details class="block panel collapsible" id="taxSection" data-collapse-key="tax" aria-label="Tax report">
+    <summary class="section-head">
       <h2>Tax report</h2>
       <p>South Africa CGT estimate · FIFO cost basis · SA tax year (1 Mar – 28/29 Feb) · from this ledger only — not tax advice.</p>
-    </div>
+    </summary>
     <div class="coin-filter reveal" id="taxYears" role="group" aria-label="Tax year"></div>
     <div class="tax-grid">
       <div class="tax-table-wrap">
@@ -490,39 +628,75 @@
     <div class="coin-filter" role="group" aria-label="Tax report exports">
       <button type="button" id="exportTaxCsv" class="coin-pill" title="Your report only — no exchange sync">Export tax CSV</button>
       <button type="button" id="exportTaxJson" class="coin-pill" title="Your report only — no exchange sync">Export tax JSON</button>
+      <button type="button" id="printTax" class="coin-pill" title="Opens the print dialog (save as PDF there)">Print tax report</button>
     </div>
-  </section>
+  </details>
 
-  <section class="block add-section" id="addSection" aria-label="Add a buy">
-    <div class="section-head reveal">
+  <details class="block add-section collapsible" id="addSection" data-collapse-key="add" aria-label="Add a buy">
+    <summary class="section-head">
       <h2 id="formTitle">Add a buy</h2>
       <p id="formHint">Bought more? Log it and your average updates instantly.</p>
-    </div>
+    </summary>
     <form class="form-card reveal" id="buyForm" novalidate>
-      <div class="mode-toggle" role="group" aria-label="Transaction type">
-        <button type="button" id="modeBuy" class="mode-btn selected" aria-pressed="true">Buy</button>
-        <button type="button" id="modeSell" class="mode-btn" aria-pressed="false">Sell</button>
-      </div>
       <div class="form-grid">
+        <div class="field wide">
+          <label for="f-type">Type</label>
+          <select id="f-type" name="type">
+            <option value="buy">Buy</option>
+            <option value="sell">Sell</option>
+            <option value="airdrop">Airdrop</option>
+            <option value="gift_in">Gift in</option>
+            <option value="gift_out">Gift out</option>
+            <option value="spend">Spend</option>
+            <option value="transfer">Transfer</option>
+            <option value="swap">Swap</option>
+          </select>
+        </div>
         <div class="field">
-          <label for="f-coin">Coin</label>
+          <label for="f-coin" id="lblCoin">Coin</label>
           <select id="f-coin" name="coin"></select>
         </div>
         <div class="field">
           <label for="f-datetime">Date &amp; time</label>
           <input type="datetime-local" id="f-datetime" name="datetime" required>
         </div>
-        <div class="field">
+        <div class="field" id="fieldZar">
           <label for="f-zar" id="lblZar">Amount spent (ZAR)</label>
-          <input type="number" id="f-zar" name="zar" min="0.01" step="0.01" inputmode="decimal" placeholder="970.00" required>
+          <input type="number" id="f-zar" name="zar" min="0" step="0.01" inputmode="decimal" placeholder="970.00">
         </div>
         <div class="field">
           <label for="f-btc" id="lblQty">Coins received</label>
           <input type="number" id="f-btc" name="btc" min="0.00000001" step="0.00000001" inputmode="decimal" placeholder="0.00117006" required>
         </div>
-        <div class="field">
+        <div class="field" id="fieldFee">
           <label for="f-fee" id="lblFee">Fee (coins)</label>
           <input type="number" id="f-fee" name="fee" min="0" step="0.00000001" inputmode="decimal" placeholder="0.00001903">
+        </div>
+        <div class="field" id="fieldCoinIn" hidden>
+          <label for="f-coin-in">Coin in (received)</label>
+          <select id="f-coin-in" name="coinIn"></select>
+        </div>
+        <div class="field" id="fieldQtyIn" hidden>
+          <label for="f-qty-in" id="lblQtyIn">Coins received (net)</label>
+          <input type="number" id="f-qty-in" name="qtyIn" min="0.00000001" step="0.00000001" inputmode="decimal" placeholder="0.50000000">
+        </div>
+        <div class="field" id="fieldFeeIn" hidden>
+          <label for="f-fee-in" id="lblFeeIn">Fee in (coins, recorded)</label>
+          <input type="number" id="f-fee-in" name="feeIn" min="0" step="0.00000001" inputmode="decimal" placeholder="0">
+        </div>
+        <div class="field">
+          <label for="f-exchange">Exchange</label>
+          <select id="f-exchange" name="exchange">
+            <option value="">—</option>
+            <option value="Luno">Luno</option>
+            <option value="VALR">VALR</option>
+            <option value="Binance">Binance</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field wide">
+          <label for="f-note">Note</label>
+          <input type="text" id="f-note" name="note" maxlength="200" autocomplete="off" placeholder="Optional (max 200 characters)">
         </div>
       </div>
       <p class="form-preview num" id="formPreview">≈ R— per coin</p>
@@ -530,14 +704,14 @@
       <button type="submit" class="btn-primary">Add buy</button>
       <button type="button" id="formCancel" class="btn-cancel">Cancel</button>
     </form>
-  </section>
+  </details>
 
   <div class="util-column">
-  <section class="block" id="coinsSection" aria-label="Custom coins">
-    <div class="section-head reveal">
+  <details class="block collapsible" id="coinsSection" data-collapse-key="coins" aria-label="Custom coins">
+    <summary class="section-head">
       <h2>Add a coin</h2>
       <p>Search CoinGecko to track a coin beyond the built-ins.</p>
-    </div>
+    </summary>
     <div class="form-card reveal">
       <div class="search-row">
         <input type="search" id="coinSearch" placeholder="Search coins" autocomplete="off" aria-label="Search coins on CoinGecko">
@@ -547,29 +721,37 @@
       <ul class="search-results" id="searchResults"></ul>
       <div id="customCoins"></div>
     </div>
-  </section>
+  </details>
 
-  <section class="block panel" id="toolsSection" aria-label="Backup and export">
-    <div class="section-head reveal">
+  <details class="block panel collapsible" id="toolsSection" data-collapse-key="tools" aria-label="Backup and export">
+    <summary class="section-head">
       <h2>Backup &amp; export</h2>
       <p>Download a JSON backup or a CSV ledger, or restore from a backup file.</p>
-    </div>
+    </summary>
+    <p class="backup-nudge" id="backupNudge" role="status" hidden></p>
     <div class="coin-filter" role="group" aria-label="Backup and export actions">
       <button type="button" id="exportJson" class="coin-pill">Export JSON</button>
       <button type="button" id="exportCsv" class="coin-pill">Export CSV</button>
+      <button type="button" id="exportEnc" class="coin-pill" title="Passphrase-protected backup (AES-GCM)">Export encrypted</button>
       <button type="button" id="importBtn" class="coin-pill">Import</button>
       <input type="file" id="importFile" accept="application/json" hidden>
+      <button type="button" id="csvImportBtn" class="coin-pill">Import exchange CSV</button>
+      <input type="file" id="csvImportFile" accept=".csv,text/csv" hidden>
     </div>
-  </section>
+    <p class="form-error" id="csvImportNote" role="status"></p>
+    <div class="import-preview" id="csvPreview" hidden></div>
+  </details>
   </div>
 </main>
+
+<button type="button" id="addPill" class="add-pill" aria-label="Add a transaction">+ Add</button>
 
 <footer>
   <p class="meta quiet">Your data stays in this browser · prices: CoinGecko (ZAR) · <span id="priceMeta">fetching…</span><span id="staleMeta" class="stale" hidden> · stale</span></p>
 </footer>
 
 <noscript>
-  <p style="text-align:center;padding:24px;color:#a1a1a6;">This dashboard needs JavaScript enabled to calculate, store and price your buys.</p>
+  <p style="text-align:center;padding:24px;color:#a1a1a6;">This dashboard needs JavaScript enabled to calculate, store and price your transactions.</p>
 </noscript>
 
 <div id="banner" class="banner" hidden></div>
@@ -579,8 +761,17 @@
 const LedgerCore = (() => {
   'use strict';
   const UNIT = 100000000n;
-  const rank = (t) => (t.type === 'buy' ? 0 : 1);
-  // Single source of truth for replay order: datetime ascending, ties buy-before-sell,
+  const TYPES = ['buy', 'sell', 'airdrop', 'gift_in', 'gift_out', 'spend', 'transfer', 'swap'];
+  const ACQUIRE_TYPES = ['buy', 'airdrop', 'gift_in'];            // +qty, +zar cost
+  const DISPOSE_TYPES = ['sell', 'spend', 'gift_out'];            // -(qty+fee), proceeds = zar
+  // Tie-break rank: airdrop,gift_in,buy (0) -> swap (1) -> sell,spend,gift_out (2) -> transfer (3).
+  const RANKS = { airdrop: 0, gift_in: 0, buy: 0, swap: 1, sell: 2, spend: 2, gift_out: 2, transfer: 3 };
+  const rank = (t) => RANKS[t.type] ?? 4;
+  // Per-type zar rule: buy/sell/swap > 0; airdrop/gift_in/spend/gift_out >= 0; transfer === 0.
+  const zarOk = (type, v) => (type === 'transfer' ? v === 0
+    : type === 'buy' || type === 'sell' || type === 'swap' ? v > 0 : v >= 0);
+  const zarReason = (type) => (type === 'transfer' ? 'zar-not-zero' : 'zar-not-positive');
+  // Single source of truth for replay order: datetime ascending, ties by rank above,
   // then insertion order. Shared by replay() and buildCsv() so CSV row order can never
   // diverge from accounting order.
   function sortTx(list) {
@@ -616,34 +807,63 @@ const LedgerCore = (() => {
 
   const validDatetime = (s) => !Number.isNaN(new Date(s).getTime());
 
+  const newCoinAcc = () => ({ heldU: 0n, cost: 0, realised: 0, buyQtyU: 0n, buyFeeU: 0n,
+    buyZar: 0, sellQtyU: 0n, sellFeeU: 0n, txCount: 0, swapIns: 0, sellRows: [] });
+
+  // Swap in-leg fields (coinIn/qtyIn/feeIn) are required only for type 'swap'.
+  // qtyIn is the net quantity received (held += qtyIn); feeIn is recorded, not deducted.
+  function parseSwapIn(t) {
+    if (typeof t.coinIn !== 'string' || !t.coinIn || t.qtyIn == null || t.feeIn == null) return { ok: false, reason: 'swap-fields' };
+    const qi = parseDecimal(t.qtyIn), fi = parseDecimal(t.feeIn);
+    if (!qi.ok || !fi.ok) return { ok: false, reason: 'swap-fields' };
+    if (qi.units <= 0n) return { ok: false, reason: 'swap-qtyin-not-positive' };
+    return { ok: true, coinIn: t.coinIn, qtyIn: qi, feeIn: fi };
+  }
+
   function replay(txList) {
     const order = sortTx(txList);
     const byCoin = {};
     for (const { t } of order) {
-      const c = (byCoin[t.coin] ||= { heldU: 0n, cost: 0, realised: 0, buyQtyU: 0n, buyFeeU: 0n,
-        buyZar: 0, sellQtyU: 0n, sellFeeU: 0n, txCount: 0, sellRows: [] });
+      const c = (byCoin[t.coin] ||= newCoinAcc());
       const q = parseDecimal(t.qty), f = parseDecimal(t.fee ?? 0), z = parseDecimal(t.zar);
       if (!q.ok) return { ok: false, txId: t.id, reason: q.reason };
       if (!f.ok) return { ok: false, txId: t.id, reason: f.reason };
       if (!z.ok) return { ok: false, txId: t.id, reason: z.reason };
       if (!validDatetime(t.datetime)) return { ok: false, txId: t.id, reason: 'bad-datetime' };
+      if (!TYPES.includes(t.type)) return { ok: false, txId: t.id, reason: 'bad-type' };
       if (q.units <= 0n) return { ok: false, txId: t.id, reason: 'qty-not-positive' };
-      if (z.value <= 0) return { ok: false, txId: t.id, reason: 'zar-not-positive' };
-      if (t.type === 'buy') {
+      if (!zarOk(t.type, z.value)) return { ok: false, txId: t.id, reason: zarReason(t.type) };
+      let swapIn = null;
+      if (t.type === 'swap') {
+        swapIn = parseSwapIn(t);
+        if (!swapIn.ok) return { ok: false, txId: t.id, reason: swapIn.reason };
+      }
+      if (ACQUIRE_TYPES.includes(t.type)) {
         c.heldU += q.units; c.cost += z.value;
-        c.buyQtyU += q.units; c.buyFeeU += f.units; c.buyZar += z.value;
+        if (t.type === 'buy') { c.buyQtyU += q.units; c.buyFeeU += f.units; c.buyZar += z.value; }
       } else {
-        if (c.heldU < q.units + f.units) return { ok: false, txId: t.id, reason: 'over-sell' };
-        const qtyF = Number(q.units) / 1e8, feeF = Number(f.units) / 1e8;
+        // transfer: qty stays held, only the fee burns; every other out-type drains qty + fee.
+        const outU = t.type === 'transfer' ? f.units : q.units + f.units;
+        if (c.heldU < outU) return { ok: false, txId: t.id, reason: t.type === 'sell' ? 'over-sell' : 'over-out' };
+        const outF = Number(outU) / 1e8;
         const avg = c.heldU > 0n ? c.cost / (Number(c.heldU) / 1e8) : 0;
-        const relieved = (qtyF + feeF) * avg;
-        c.realised += z.value - (qtyF + feeF) * avg;
-        c.sellRows.push({ txId: t.id, realised: c.realised - (c.sellRows.at(-1)?.realised ?? 0), basisRelieved: relieved });
-        c.heldU -= q.units + f.units; c.cost -= relieved;
+        const relieved = outF * avg;
+        const gain = z.value - relieved;
+        c.realised += gain;
+        // coin/type let callers rank trades (transfer fee burns are not trades); feeCost is the
+        // fee qty valued at the average cost per unit at disposal (ZAR).
+        c.sellRows.push({ txId: t.id, coin: t.coin, type: t.type, realised: gain, basisRelieved: relieved,
+          feeCost: (Number(f.units) / 1e8) * avg });
+        c.heldU -= outU; c.cost -= relieved;
         if (c.heldU === 0n) c.cost = 0;
-        c.sellQtyU += q.units; c.sellFeeU += f.units;
+        c.sellQtyU += t.type === 'transfer' ? 0n : q.units; c.sellFeeU += f.units;
       }
       c.txCount += 1;
+      if (swapIn) {
+        const ci = (byCoin[swapIn.coinIn] ||= newCoinAcc());
+        ci.heldU += swapIn.qtyIn.units; ci.cost += z.value;
+        ci.txCount += 1; ci.swapIns += 1;
+      }
     }
     return { ok: true, byCoin };
   }
@@ -687,6 +907,58 @@ const LedgerCore = (() => {
     return { slices, excluded };
   }
 
+  // Task 9 (v4): allocation targets. A target map is { coinKey: pct } with each pct a finite
+  // number in 0..100 and Σ <= 100 (the remainder is an unallocated cash sleeve). The 1e-9
+  // tolerance keeps decimal sums like 33.3 + 33.3 + 33.4 valid.
+  function validateAllocationTargets(targets) {
+    if (!targets || typeof targets !== 'object' || Array.isArray(targets)) return { ok: false, reason: 'bad-targets' };
+    let sum = 0;
+    for (const v of Object.values(targets)) {
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 100) return { ok: false, reason: 'bad-pct' };
+      sum += v;
+    }
+    return sum > 100 + 1e-9 ? { ok: false, reason: 'sum-over-100' } : { ok: true };
+  }
+
+  // Pure drift of live ZAR values vs targets. liveValues: coinKey -> ZAR (priced held coins).
+  // actualPct = value / Σ liveValues × 100. driftPct = actual − target (+ = overweight).
+  // rebalanceZar = (target − actual)% × Σ liveValues: + means add that much, − means trim.
+  // Rows: targeted coins first (target order), then held-but-untargeted coins (target 0).
+  // No targets -> no rows. unallocatedPct = 100 − Σ targets.
+  function allocationDrift(targets, liveValues) {
+    const entries = Object.entries(targets ?? {});
+    const unallocatedPct = Math.max(0, 100 - entries.reduce((s, [, v]) => s + v, 0));
+    if (entries.length === 0) return { rows: [], unallocatedPct };
+    const value = (c) => (Number.isFinite(liveValues?.[c]) && liveValues[c] > 0 ? liveValues[c] : 0);
+    const total = Object.keys(liveValues ?? {}).reduce((s, c) => s + value(c), 0);
+    const coins = [...entries.map(([c]) => c), ...Object.keys(liveValues ?? {}).filter((c) => !(c in targets) && value(c) > 0)];
+    const rows = coins.map((coin) => {
+      const targetPct = targets[coin] ?? 0;
+      const actualPct = total > 0 ? (value(coin) / total) * 100 : 0;
+      return { coin, targetPct, actualPct, driftPct: actualPct - targetPct, rebalanceZar: total > 0 ? ((targetPct - actualPct) / 100) * total : 0 };
+    });
+    return { rows, unallocatedPct };
+  }
+
+  // Task 10 (v4): trade quality over realised disposal rows (replay sellRows across coins, or
+  // any {txId, realised, feeCost?, type?} rows). Transfer rows are fee burns, not trades, and
+  // are excluded. winRate = share of included rows with realised > 0 (0..1; 0 is not a win);
+  // best/worst = the rows with the highest/lowest realised (first wins ties); null when none.
+  // feeDragPct = Σ feeCost / invested × 100, where feeCost = disposal fee qty × the average
+  // cost per unit at disposal (an estimate of fees paid in ZAR terms); null when invested <= 0.
+  function tradeQuality(rows, invested) {
+    const list = (rows ?? []).filter((r) => r.type !== 'transfer');
+    const fees = list.reduce((s, r) => s + (r.feeCost ?? 0), 0);
+    const feeDragPct = invested > 0 ? (fees / invested) * 100 : null;
+    if (list.length === 0) return { best: null, worst: null, winRate: null, feeDragPct, count: 0 };
+    let best = list[0], worst = list[0];
+    for (const r of list) {
+      if (r.realised > best.realised) best = r;
+      if (r.realised < worst.realised) worst = r;
+    }
+    return { best, worst, winRate: list.filter((r) => r.realised > 0).length / list.length, feeDragPct, count: list.length };
+  }
+
   // Spec rev 4: invested/realised/txCount sum over ALL coins in the ledger
   // (fully-sold coins included); only held coins (heldU > 0n) drive live value,
   // the pricedAll rule, cost and unrealised. No held coins -> liveValue null.
@@ -697,7 +969,7 @@ const LedgerCore = (() => {
       const c = byCoin[coin];
       invested += c.buyZar;
       realised += c.realised;
-      txCount += c.txCount;
+      txCount += c.txCount - c.swapIns;
       if (c.heldU > 0n) {
         heldCount += 1;
         cost += c.cost;
@@ -717,8 +989,11 @@ const LedgerCore = (() => {
   // a 6-digit-only rule would reject those. 'red' and other non-hex stay rejected.
   const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
+  const EXCHANGES = ['Luno', 'VALR', 'Binance', 'Other', ''];
+  const NOTE_MAX = 200;
+
   function validateState(obj) {
-    if (!obj || obj.version !== 2) return { ok: false, reason: 'version' };
+    if (!obj || (obj.version !== 2 && obj.version !== 3)) return { ok: false, reason: 'version' };
     if (!obj.coins || typeof obj.coins !== 'object') return { ok: false, reason: 'coins' };
     for (const [k, v] of Object.entries(obj.coins)) {
       if (!v || typeof v.id !== 'string' || !v.id) return { ok: false, reason: `coin-${k}` };
@@ -730,45 +1005,71 @@ const LedgerCore = (() => {
     for (const t of obj.tx) {
       if (!t || typeof t.id !== 'string' || !t.id || ids.has(t.id)) return { ok: false, reason: 'tx-id' };
       ids.add(t.id);
-      if (t.type !== 'buy' && t.type !== 'sell') return { ok: false, reason: 'tx-type' };
+      if (!TYPES.includes(t.type)) return { ok: false, reason: 'tx-type' };
       if (!obj.coins[t.coin]) return { ok: false, reason: 'tx-coin' };
       if (!validDatetime(t.datetime) || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(t.datetime)) return { ok: false, reason: 'tx-datetime' };
-      for (const f of ['qty', 'zar']) {
-        const p = parseDecimal(t[f]);
-        if (!p.ok || p.value <= 0) return { ok: false, reason: `tx-${f}` };
-      }
+      const qp = parseDecimal(t.qty);
+      if (!qp.ok || qp.value <= 0) return { ok: false, reason: 'tx-qty' };
+      const zp = parseDecimal(t.zar);
+      if (!zp.ok || !zarOk(t.type, zp.value)) return { ok: false, reason: 'tx-zar' };
       const fp = parseDecimal(t.fee ?? 0);
       if (!fp.ok) return { ok: false, reason: 'tx-fee' };
+      if (t.type === 'swap') {
+        if (!parseSwapIn(t).ok || !obj.coins[t.coinIn]) return { ok: false, reason: 'tx-swap' };
+      } else if (t.coinIn != null || t.qtyIn != null || t.feeIn != null) {
+        return { ok: false, reason: 'tx-swap-fields' };
+      }
+      if (t.note != null && (typeof t.note !== 'string' || t.note.length > NOTE_MAX)) return { ok: false, reason: 'tx-note' };
+      if (t.exchange != null && !EXCHANGES.includes(t.exchange)) return { ok: false, reason: 'tx-exchange' };
+    }
+    if (obj.meta && obj.meta.allocationTargets != null) {
+      const a = validateAllocationTargets(obj.meta.allocationTargets);
+      if (!a.ok) return { ok: false, reason: `alloc-${a.reason}` };
     }
     const r = replay(obj.tx);
     if (!r.ok) return { ok: false, reason: `replay-${r.reason}` };
     return { ok: true };
   }
 
+  function csvField(v) {
+    return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+  }
+
   function buildCsv(state) {
     const r = replay(state.tx);
     if (!r.ok) throw new Error(`replay-${r.reason}`);
     const order = sortTx(state.tx);
-    const rows = ['datetime,type,coin,qty,fee,unit_price_zar,zar,realised_zar,basis_relieved_zar'];
+    const rows = ['datetime,type,coin,qty,fee,unit_price_zar,zar,realised_zar,basis_relieved_zar,coin_in,qty_in,fee_in,note,exchange'];
     for (const { t } of order) {
       const q = parseDecimal(t.qty).value, z = parseDecimal(t.zar).value, f = parseDecimal(t.fee ?? 0).value;
       let realised = '', basis = '';
-      if (t.type === 'sell') {
+      if (t.type !== 'buy' && t.type !== 'airdrop' && t.type !== 'gift_in') {
         const s = statsFor(r.byCoin, t.coin);
         const row = s.sellRows.find((x) => x.txId === t.id);
         realised = row ? row.realised.toFixed(2) : '';
         basis = row ? row.basisRelieved.toFixed(2) : '';
       }
       const unit = t.type === 'buy' ? z / (q + f) : z / q;
-      rows.push([t.datetime, t.type, t.coin, t.qty, f, unit.toFixed(2), z.toFixed(2), realised, basis].join(','));
+      const swap = t.type === 'swap' ? [t.coinIn, t.qtyIn, t.feeIn] : ['', '', ''];
+      rows.push([t.datetime, t.type, t.coin, t.qty, f, unit.toFixed(2), z.toFixed(2), realised, basis, ...swap, csvField(t.note ?? ''), t.exchange ?? ''].join(','));
     }
     return rows.join('\n') + '\n';
+  }
+
+  // v2 -> v3: bump version, add meta defaults (existing meta keys win); tx/coins kept.
+  // Pure: returns a new object, never mutates its input.
+  function migrateV2toV3(state) {
+    return {
+      ...state,
+      version: 3,
+      meta: { lastExportAt: null, allocationTargets: {}, marginalRate: 0.41, ...(state.meta ?? {}) },
+    };
   }
 
   function migrateV1(rawV1, defaultCoins) {
     const arr = JSON.parse(rawV1);
     if (!Array.isArray(arr)) throw new Error('shape');
-    return {
+    return migrateV2toV3({
       version: 2,
       coins: { ...defaultCoins },
       tx: arr.map((b, i) => ({
@@ -776,7 +1077,7 @@ const LedgerCore = (() => {
         type: 'buy', datetime: b.datetime, coin: 'BTC',
         zar: b.zar, qty: b.btc, fee: b.fee ?? 0, price: b.price,
       })),
-    };
+    });
   }
 
   function validV1(rawV1) {
@@ -792,7 +1093,7 @@ const LedgerCore = (() => {
       try {
         const s = JSON.parse(rawV2);
         const v = validateState(s);
-        if (v.ok) return { mode: 'v2', state: s };
+        if (v.ok) return { mode: s.version === 2 ? 'upgraded' : 'v3', state: migrateV2toV3(s) };
         return { mode: 'corrupt', raw: rawV2, reason: v.reason, hasV1: validV1(rawV1) };
       } catch {
         return { mode: 'corrupt', raw: rawV2, reason: 'parse', hasV1: validV1(rawV1) };
@@ -851,11 +1152,14 @@ const LedgerCore = (() => {
       const z = parseDecimal(t.zar);
       if (!q.ok || !f.ok || !z.ok) return { ok: false, reason: 'parse' };
       const queue = (lots[t.coin] ||= []);
-      if (t.type === 'buy') {
+      if (ACQUIRE_TYPES.includes(t.type)) {
         queue.push({ units: q.value, unitCost: z.value / q.value });
         continue;
       }
-      let need = q.value + f.value; // lock 1: fee coins drain lots too
+      // transfer: only the fee burns (disposal with proceeds 0); transferred qty is not a disposal.
+      const isTransfer = t.type === 'transfer';
+      if (isTransfer && f.value <= UNIT_EPS) continue;
+      let need = isTransfer ? f.value : q.value + f.value; // lock 1: fee coins drain lots too
       let base = 0;
       let shortfall = 0;
       while (need > UNIT_EPS) {
@@ -869,21 +1173,69 @@ const LedgerCore = (() => {
       }
       while (queue.length && queue[0].units <= UNIT_EPS) queue.shift();
       disposals.push({
-        txId: t.id, datetime: t.datetime, coin: t.coin, year: saTaxYear(t.datetime),
-        qty: q.value, fee: f.value, proceeds: z.value, baseCost: base,
+        txId: t.id, datetime: t.datetime, coin: t.coin, year: saTaxYear(t.datetime), type: t.type,
+        qty: isTransfer ? 0 : q.value, fee: f.value, proceeds: z.value, baseCost: base,
         gain: z.value - base, shortfall: shortfall > UNIT_EPS,
       });
+      if (t.type === 'swap') {
+        const qi = parseDecimal(t.qtyIn);
+        if (!qi.ok || typeof t.coinIn !== 'string' || !t.coinIn) return { ok: false, reason: 'parse' };
+        (lots[t.coinIn] ||= []).push({ units: qi.value, unitCost: z.value / qi.value });
+      }
     }
-    return { ok: true, disposals };
+    return { ok: true, disposals, lots };
+  }
+
+  // Task 11 (v4): comparison only — holdings P&L stays on average cost, tax stays FIFO.
+  // For each held coin: avgCost = statsFor().cost (average-cost replay); fifoCost = Σ units ×
+  // unitCost of the FIFO lots still remaining after every disposal / fee burn (the cost basis
+  // SARS would see for the same held qty). diff = fifoCost − avgCost. Unrealised under each
+  // method = live value − that cost, null when the coin has no live price. The portfolio
+  // rollup sums costs over held coins; its liveValue/unrealised are null unless EVERY held
+  // coin is priced (same rule as portfolio()). Fully-sold coins are not listed.
+  function avgCostVsFifo(txList, prices) {
+    const rep = replay(txList);
+    const fifo = fifoDisposals(txList);
+    if (!rep.ok || !fifo.ok) return { ok: false, rows: [], portfolio: null };
+    const rows = [];
+    for (const coin of Object.keys(rep.byCoin)) {
+      const s = statsFor(rep.byCoin, coin);
+      if (s.heldU <= 0n) continue;
+      const fifoCost = (fifo.lots[coin] ?? []).reduce((sum, l) => sum + l.units * l.unitCost, 0);
+      const priced = Number.isFinite(prices?.[coin]);
+      const liveValue = priced ? s.held * prices[coin] : null;
+      rows.push({
+        coin, held: s.held, avgCost: s.cost, fifoCost, diff: fifoCost - s.cost, liveValue,
+        avgUnrealised: priced ? liveValue - s.cost : null,
+        fifoUnrealised: priced ? liveValue - fifoCost : null,
+      });
+    }
+    const avgCost = rows.reduce((sum, r) => sum + r.avgCost, 0);
+    const fifoCost = rows.reduce((sum, r) => sum + r.fifoCost, 0);
+    const allPriced = rows.length > 0 && rows.every((r) => r.liveValue != null);
+    const liveValue = allPriced ? rows.reduce((sum, r) => sum + r.liveValue, 0) : null;
+    return {
+      ok: true, rows,
+      portfolio: {
+        avgCost, fifoCost, diff: fifoCost - avgCost, liveValue,
+        avgUnrealised: allPriced ? liveValue - avgCost : null,
+        fifoUnrealised: allPriced ? liveValue - fifoCost : null,
+      },
+    };
   }
 
   function bnbFlags(txList, disposals) {
-    const buys = txList.filter((t) => t.type === 'buy');
+    // Repurchases: buy + airdrop + gift_in + swap-in (swap-in lands on coinIn).
+    const acquires = [];
+    for (const t of txList) {
+      if (ACQUIRE_TYPES.includes(t.type)) acquires.push({ coin: t.coin, datetime: t.datetime });
+      else if (t.type === 'swap') acquires.push({ coin: t.coinIn, datetime: t.datetime });
+    }
     const flags = [];
     for (const d of disposals) {
       if (d.gain >= 0) continue;
       const t0 = new Date(d.datetime).getTime();
-      const hit = buys.some((b) => {
+      const hit = acquires.some((b) => {
         if (b.coin !== d.coin) return false;
         const t1 = new Date(b.datetime).getTime();
         return t1 > t0 && t1 <= t0 + 45 * 86400000;
@@ -922,12 +1274,351 @@ const LedgerCore = (() => {
     return rows;
   }
 
+  // Task 7 (v4): portfolio equity series. One point per UTC day in the window
+  // (rangeDays days ending at nowMs' UTC day); value = Σ held(day end) × close(day)
+  // over crypto holdings only — invested cash is never included. tx datetimes are
+  // wall-clock strings, so "end of day" is a string cut at `${day}T23:59:59.999`.
+  // Missing price for a HELD coin: that coin is excluded from the day's value
+  // (partial value is still plotted) and listed as `${coin}@${day}` in gaps.
+  // A day whose ledger prefix fails replay is skipped. t = UTC midnight ms of the day.
+  function equitySeries({ tx, pricesByCoinDay, rangeDays, nowMs = Date.now() }) {
+    const DAY_MS = 86400000;
+    const endDayMs = Math.floor(nowMs / DAY_MS) * DAY_MS;
+    const points = []; const gaps = [];
+    let cutCount = -1, byCoin = null;
+    for (let i = rangeDays - 1; i >= 0; i--) {
+      const t = endDayMs - i * DAY_MS;
+      const day = new Date(t).toISOString().slice(0, 10);
+      const upTo = tx.filter((x) => x.datetime <= `${day}T23:59:59.999`);
+      if (upTo.length !== cutCount) { // tx set only grows with the day; replay when it changes
+        const r = replay(upTo);
+        cutCount = upTo.length;
+        byCoin = r.ok ? r.byCoin : null;
+      }
+      if (!byCoin) continue;
+      let value = 0;
+      for (const coin of Object.keys(byCoin)) {
+        if (byCoin[coin].heldU <= 0n) continue;
+        const p = pricesByCoinDay?.[coin]?.[day];
+        if (!Number.isFinite(p)) { gaps.push(`${coin}@${day}`); continue; }
+        value += statsFor(byCoin, coin).held * p;
+      }
+      points.push({ t, value });
+    }
+    return { points, gaps };
+  }
+
   globalThis.LedgerCore = { parseDecimal, validDatetime, replay, statsFor, priceStats,
-    portfolio, validateState, buildCsv, migrateV1, parseStored, addCoinFromSearch, canRemoveCoin,
-    donutData, saTaxYear, fifoDisposals, bnbFlags, cgtByYear, SA_EXCLUSION, SA_INCLUSION };
+    equitySeries, portfolio, validateState, buildCsv, migrateV1, migrateV2toV3, parseStored, addCoinFromSearch, canRemoveCoin,
+    donutData, tradeQuality, allocationDrift, validateAllocationTargets, saTaxYear, fifoDisposals, avgCostVsFifo, bnbFlags, cgtByYear, SA_EXCLUSION, SA_INCLUSION };
   return globalThis.LedgerCore;
 })();
 /* LEDGER CORE END */
+
+/* IMPORT CORE START */
+const ImportCore = (() => {
+  'use strict';
+  const { parseDecimal, validDatetime } = globalThis.LedgerCore;
+  const EXCHANGE = { luno: 'Luno', valr: 'VALR', binance: 'Binance' };
+  const STUB = { color: '#8e8e93', fg: '#fff' };
+  const NON_CCY = new Set(['date', 'type', 'fee', 'price', 'id', 'note', 'time', 'debit', 'credit']);
+
+  // Minimal RFC-4180 reader: quoted fields, "" escapes, CRLF, BOM. line = 1-based physical start line.
+  function parseCsv(text) {
+    const src = String(text ?? '').replace(/^\ufeff/, '');
+    const recs = [];
+    let row = [], cell = '', quoted = false, line = 1, start = 1;
+    const endRow = () => {
+      row.push(cell);
+      if (row.some((c) => c.trim() !== '')) recs.push({ line: start, cells: row.map((c) => c.trim()) });
+      row = []; cell = '';
+    };
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (quoted) {
+        if (ch === '"') { if (src[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+        else { if (ch === '\n') line++; cell += ch; }
+      } else if (ch === '"') quoted = true;
+      else if (ch === ',') { row.push(cell); cell = ''; }
+      else if (ch === '\n') { endRow(); line++; start = line; }
+      else if (ch !== '\r') cell += ch;
+    }
+    endRow();
+    return recs;
+  }
+
+  const find = (h, re) => h.findIndex((x) => re.test(x));
+  // Commas: thousands groups (1,000.50 / 1,000) are stripped; a lone decimal comma (0,5 / 1000,50)
+  // becomes a period; anything else keeps its comma so parseDecimal rejects it (bad-decimal).
+  const numStr = (s) => {
+    const v = String(s ?? '').replace(/\s/g, '').replace(/^[-+]/, '');
+    if (!v.includes(',')) return v;
+    if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(v)) return v.replace(/,/g, '');
+    if (/^\d+,\d{1,8}$/.test(v)) return v.replace(',', '.');
+    return v;
+  };
+  const symOf = (s) => {
+    const u = String(s ?? '').trim().toUpperCase();
+    return u === 'XBT' ? 'BTC' : u;
+  };
+  const sideOf = (s) => {
+    const v = String(s ?? '').trim().toLowerCase();
+    return v === 'buy' || v === 'sell' ? v : null;
+  };
+  // "0.001BTC" -> { n: '0.001', ccy: 'BTC' }; '' -> null; malformed -> undefined
+  function withCcy(s) {
+    if (!s) return null;
+    const m = /^([\d.,]+)\s*([A-Za-z0-9]+)$/.exec(s);
+    return m ? { n: m[1], ccy: symOf(m[2]) } : undefined;
+  }
+
+  function normDatetime(s) {
+    const v = String(s ?? '').trim();
+    let m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(v);
+    if (!m) { const d = /^(\d{2})\/(\d{2})\/(\d{4})(?:[T ](\d{2}):(\d{2}))?/.exec(v); m = d && [d[0], d[3], d[2], d[1], d[4], d[5]]; }
+    if (!m) return null;
+    const out = `${m[1]}-${m[2]}-${m[3]}T${m[4] ?? '00'}:${m[5] ?? '00'}`;
+    return validDatetime(out) ? out : null;
+  }
+
+  const fmtUnits = (u) => {
+    const f = (u % 100000000n).toString().padStart(8, '0').replace(/0+$/, '');
+    return `${u / 100000000n}${f ? `.${f}` : ''}`;
+  };
+
+  const newId = () => (globalThis.crypto && globalThis.crypto.randomUUID)
+    ? globalThis.crypto.randomUUID()
+    : `imp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+  // Per-exchange column maps (h = lower-cased header cells) and row readers. A reader returns
+  // { skip } (non-trade), { error } or a raw trade { dt, side, base, quote, qty, total, fee, feeCcy }
+  // where qty/total/fee are strings, fee/feeCcy optional (default: fee in base coin).
+  const SPECS = {
+    luno: {
+      cols(h) {
+        const date = find(h, /^(date|timestamp)/), type = find(h, /^type$/);
+        if (date < 0 || type < 0) return null;
+        const base = { date, type, fee: find(h, /^fee$/), feeCcy: find(h, /^fee currency$/) };
+        const debit = find(h, /^debit$/), credit = find(h, /^credit$/);
+        if (debit >= 0 && credit >= 0) {
+          return { ...base, debit, credit, debitCcy: find(h, /^debit currency$/), creditCcy: find(h, /^credit currency$/) };
+        }
+        const ccy = h.map((x, i) => [x, i]).filter(([x]) => /^[a-z0-9]{2,6}$/.test(x) && !NON_CCY.has(x));
+        const zar = ccy.find(([x]) => x === 'zar');
+        const others = ccy.filter(([x]) => x !== 'zar');
+        return zar && others.length ? { ...base, zar: zar[1], others } : null;
+      },
+      sniff(h) { return this.cols(h) !== null; },
+      read(c, cell) {
+        const side = sideOf(cell(c.type));
+        if (!side) return { skip: `non-trade: ${cell(c.type).toLowerCase() || 'blank type'}` };
+        const t = { dt: cell(c.date), side, fee: cell(c.fee), feeCcy: c.feeCcy >= 0 ? symOf(cell(c.feeCcy)) : '' };
+        if (c.debit !== undefined) {
+          const buy = side === 'buy';
+          const [qi, qc, zi, zc] = buy ? [c.credit, c.creditCcy, c.debit, c.debitCcy] : [c.debit, c.debitCcy, c.credit, c.creditCcy];
+          return { ...t, base: symOf(cell(qc)), qty: cell(qi), quote: symOf(cell(zc)), total: cell(zi) };
+        }
+        const hit = c.others.find(([, i]) => numStr(cell(i)) !== '' && Number(numStr(cell(i))) !== 0);
+        if (!hit) return { error: 'missing-amount' };
+        return { ...t, base: symOf(hit[0]), qty: cell(hit[1]), quote: 'ZAR', total: cell(c.zar) };
+      },
+    },
+    valr: {
+      sniff(h) { return find(h, /^traded currency$/) >= 0 && find(h, /^price currency$/) >= 0; },
+      cols(h) {
+        const c = {
+          date: find(h, /^(date|time)/), side: find(h, /^(side|transaction type)$/),
+          base: find(h, /^traded currency$/), quote: find(h, /^price currency$/),
+          qty: find(h, /^(quantity|traded quantity|quantity traded|amount)$/), total: find(h, /^total$/),
+          fee: find(h, /^fee$/), feeCcy: find(h, /^fee currency$/),
+        };
+        return [c.date, c.side, c.base, c.quote, c.qty, c.total].every((i) => i >= 0) ? c : null;
+      },
+      read(c, cell) {
+        const side = sideOf(cell(c.side));
+        if (!side) return { skip: `non-trade: ${cell(c.side).toLowerCase() || 'blank side'}` };
+        return { dt: cell(c.date), side, base: symOf(cell(c.base)), quote: symOf(cell(c.quote)),
+          qty: cell(c.qty), total: cell(c.total), fee: cell(c.fee), feeCcy: c.feeCcy >= 0 ? symOf(cell(c.feeCcy)) : '' };
+      },
+    },
+    binance: {
+      sniff(h) { return [/^date/, /^executed$/, /^amount$/, /^fee$/].every((re) => find(h, re) >= 0); },
+      cols(h) {
+        const c = { date: find(h, /^date/), side: find(h, /^side$/), exec: find(h, /^executed$/),
+          amount: find(h, /^amount$/), fee: find(h, /^fee$/) };
+        return Object.values(c).every((i) => i >= 0) ? c : null;
+      },
+      read(c, cell) {
+        const side = sideOf(cell(c.side));
+        if (!side) return { skip: `non-trade: ${cell(c.side).toLowerCase() || 'blank side'}` };
+        const ex = withCcy(cell(c.exec)), am = withCcy(cell(c.amount)), fee = withCcy(cell(c.fee));
+        if (!ex || !am || fee === undefined) return { error: 'bad-amount' };
+        return { dt: cell(c.date), side, base: ex.ccy, qty: ex.n, quote: am.ccy, total: am.n,
+          fee: fee ? fee.n : '', feeCcy: fee ? fee.ccy : '' };
+      },
+    },
+  };
+
+  function detectCsvFormat(text) {
+    const first = parseCsv(text)[0];
+    if (!first) return 'unknown';
+    const h = first.cells.map((x) => x.toLowerCase());
+    return ['valr', 'binance', 'luno'].find((f) => SPECS[f].sniff(h)) ?? 'unknown';
+  }
+
+  // Normalise one raw trade into a ledger tx. Quantities use BigInt units (parseDecimal);
+  // a ZAR-denominated fee is folded into zar (buy: paid more, sell: received less) so the
+  // ledger fee stays in the traded coin; a fee in any third currency (e.g. BNB) is not modelled.
+  function buildRow(format, t) {
+    if (t.quote !== 'ZAR') return { error: `non-ZAR quote (${t.quote || 'blank'})` };
+    if (!/^[A-Z0-9]{2,10}$/.test(t.base) || t.base === 'ZAR') return { error: 'bad-symbol' };
+    const datetime = normDatetime(t.dt);
+    if (!datetime) return { error: 'bad-datetime' };
+    const q = parseDecimal(numStr(t.qty)), z = parseDecimal(numStr(t.total));
+    if (!q.ok || !z.ok) return { error: 'bad-decimal' };
+    if (q.units <= 0n) return { error: 'qty-not-positive' };
+    if (z.value <= 0) return { error: 'zar-not-positive' };
+    let qtyU = q.units, feeU = 0n, zar = z.value, warning;
+    if (numStr(t.fee) !== '') {
+      const f = parseDecimal(numStr(t.fee));
+      if (!f.ok) return { error: 'bad-decimal' };
+      if (f.units > 0n && (t.feeCcy === '' || t.feeCcy === t.base)) {
+        feeU = f.units;
+        if (t.side === 'buy') qtyU -= feeU; // exchange fee comes out of the coin received
+        if (qtyU <= 0n) return { error: 'fee-exceeds-qty' };
+      } else if (f.units > 0n && t.feeCcy === 'ZAR') {
+        zar = Number((zar + (t.side === 'buy' ? f.value : -f.value)).toFixed(8));
+        if (zar <= 0) return { error: 'fee-exceeds-zar' };
+      } else if (f.units > 0n) {
+        warning = 'third-currency-fee';
+      }
+    }
+    return { warning, row: { id: newId(), type: t.side, datetime, coin: t.base, zar, qty: fmtUnits(qtyU), fee: fmtUnits(feeU),
+      exchange: EXCHANGE[format], note: `Imported from ${format}` } };
+  }
+
+  function resolveCoin(sym, coins, delta) {
+    const keys = Object.keys(coins ?? {});
+    const hit = keys.find((k) => k.toUpperCase() === sym) ?? keys.find((k) => String(coins[k]?.sym).toUpperCase() === sym);
+    if (hit) return hit;
+    delta[sym] ||= { id: sym.toLowerCase(), name: sym, sym, ...STUB };
+    return sym;
+  }
+
+  // Only buy/sell rows are ever emitted, so a swap with coinIn === coin cannot occur on this path.
+  function parseExchangeCsv(text, format, coins) {
+    const out = { ok: false, rows: [], errors: [], warnings: [], coinsDelta: {} };
+    const spec = SPECS[format];
+    if (!spec) { out.errors.push({ line: 1, reason: 'unknown-format' }); return out; }
+    const recs = parseCsv(text);
+    if (!recs.length) { out.errors.push({ line: 1, reason: 'empty-file' }); return out; }
+    const cols = spec.cols(recs[0].cells.map((x) => x.toLowerCase()));
+    if (!cols) { out.errors.push({ line: 1, reason: 'missing-columns' }); return out; }
+    for (const rec of recs.slice(1)) {
+      const raw = spec.read(cols, (i) => (i >= 0 ? rec.cells[i] ?? '' : ''));
+      const res = raw.skip || raw.error ? raw : buildRow(format, raw);
+      if (res.skip || res.error) { out.errors.push({ line: rec.line, reason: res.skip ?? res.error }); continue; }
+      if (res.warning) out.warnings.push({ line: rec.line, reason: res.warning });
+      res.row.coin = resolveCoin(res.row.coin, coins, out.coinsDelta);
+      out.rows.push(res.row);
+    }
+    out.ok = out.rows.length > 0;
+    return out;
+  }
+
+  globalThis.ImportCore = { detectCsvFormat, parseExchangeCsv };
+  return globalThis.ImportCore;
+})();
+/* IMPORT CORE END */
+
+/* CRYPTO BACKUP START */
+const BackupCore = (() => {
+  'use strict';
+  const ITER = 250000, SALT_LEN = 16, IV_LEN = 12, NUDGE_DAYS = 7, DAY_MS = 86400000;
+  const BAD_DECRYPT = 'Wrong passphrase or corrupted backup';
+  const enc = new TextEncoder(), dec = new TextDecoder();
+
+  const toB64 = (bytes) => {
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  };
+  const fromB64 = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+
+  const deriveKey = async (passphrase, salt) => {
+    const base = await globalThis.crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+    return globalThis.crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  };
+
+  const isEnvelope = (o) => !!o && typeof o === 'object' && !Array.isArray(o)
+    && 'v' in o && 'salt' in o && 'iv' in o && 'ct' in o;
+
+  async function encryptBackup(json, passphrase) {
+    if (typeof passphrase !== 'string' || passphrase === '') throw new Error('A passphrase is required');
+    const salt = globalThis.crypto.getRandomValues(new Uint8Array(SALT_LEN));
+    const iv = globalThis.crypto.getRandomValues(new Uint8Array(IV_LEN));
+    const key = await deriveKey(passphrase, salt);
+    const ct = new Uint8Array(await globalThis.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(json)));
+    return { v: 1, salt: toB64(salt), iv: toB64(iv), ct: toB64(ct) };
+  }
+
+  // Throws on wrong passphrase / tampering / malformed envelope; only ever returns authenticated plaintext.
+  async function decryptBackup(envelope, passphrase) {
+    if (typeof passphrase !== 'string' || passphrase === '') throw new Error('A passphrase is required');
+    if (!isEnvelope(envelope)) throw new Error(BAD_DECRYPT);
+    if (envelope.v !== 1) throw new Error('Unsupported backup version: ' + envelope.v);
+    try {
+      const key = await deriveKey(passphrase, fromB64(envelope.salt));
+      const pt = await globalThis.crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(envelope.iv) }, key, fromB64(envelope.ct));
+      return dec.decode(pt);
+    } catch { throw new Error(BAD_DECRYPT); }
+  }
+
+  // Pure: returns a new state with meta.lastExportAt set (meta created if absent).
+  const stampExport = (state, nowMs) => ({
+    ...state,
+    meta: { ...(state.meta ?? {}), lastExportAt: new Date(nowMs).toISOString() },
+  });
+
+  // Amber nudge text when never exported or last export is >= 7 days old; otherwise null.
+  function backupNudge(meta, nowMs) {
+    const last = meta && typeof meta.lastExportAt === 'string' ? Date.parse(meta.lastExportAt) : NaN;
+    if (!Number.isFinite(last)) return 'Backup recommended — last export never';
+    const days = Math.floor((nowMs - last) / DAY_MS);
+    if (days < NUDGE_DAYS) return null;
+    return `Backup recommended — last export ${new Date(last).toISOString().slice(0, 10)} (${days} days ago)`;
+  }
+
+  globalThis.BackupCore = { encryptBackup, decryptBackup, isEnvelope, stampExport, backupNudge };
+  return globalThis.BackupCore;
+})();
+/* CRYPTO BACKUP END */
+
+/* SHORTCUTS START */
+const ShortcutCore = (() => {
+  'use strict';
+  const TYPING_TAGS = ['INPUT', 'TEXTAREA', 'SELECT'];
+
+  // Maps a keydown event to an intent, or null when it must be ignored (typing in a field,
+  // or a browser/OS combo). index -1 means "All coins"; 0..8 are coins in pill order.
+  const intent = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return null;
+    const t = e.target;
+    if (t && (TYPING_TAGS.includes(t.tagName) || t.isContentEditable)) return null;
+    const k = e.key;
+    if (k === 'n' || k === 'N') return { action: 'add' };
+    if (k === 'e' || k === 'E') return { action: 'export' };
+    if (k === '0') return { action: 'coin', index: -1 };
+    if (/^[1-9]$/.test(k)) return { action: 'coin', index: Number(k) - 1 };
+    return null;
+  };
+
+  globalThis.ShortcutCore = { intent };
+  return globalThis.ShortcutCore;
+})();
+/* SHORTCUTS END */
 
 (() => {
   'use strict';
@@ -992,9 +1683,9 @@ const LedgerCore = (() => {
     if (res.mode === 'corrupt') {
       let backedUp = false;
       try { localStorage.setItem(CORRUPT_PREFIX + Date.now(), res.raw); backedUp = true; } catch { /* quota */ }
-      // version: 2 so that a later persist() in this session can never write a
+      // version: 3 (with meta) so that a later persist() in this session can never write a
       // version-less state the next boot would quarantine as corrupt.
-      state = { version: 2, coins: { ...BUILTIN_COINS }, tx: [] };
+      state = LedgerCore.migrateV2toV3({ version: 2, coins: { ...BUILTIN_COINS }, tx: [] });
       const startFresh = ['Start fresh', () => { state = seedState(); persist(); location.reload(); }];
       const actions = [];
       if (res.hasV1) actions.push(['Roll back to v1', () => {
@@ -1016,8 +1707,8 @@ const LedgerCore = (() => {
         actions);
       return;
     }
-    if (res.mode === 'migrated') { state = res.state; persist(); }
-    else if (res.mode === 'v2') { state = res.state; }
+    if (res.mode === 'migrated' || res.mode === 'upgraded') { state = res.state; persist(); }
+    else if (res.mode === 'v3') { state = res.state; }
     else { state = seedState(); persist(); }
   }
 
@@ -1027,7 +1718,7 @@ const LedgerCore = (() => {
   };
 
   function seedState() {
-    return { version: 2, coins: { ...BUILTIN_COINS }, tx: SEED.map((b) => ({ ...b })) };
+    return LedgerCore.migrateV2toV3({ version: 2, coins: { ...BUILTIN_COINS }, tx: SEED.map((b) => ({ ...b })) });
   }
 
   function showBanner(kind, text, actions = []) {
@@ -1061,6 +1752,37 @@ const LedgerCore = (() => {
       date: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
       time: d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }),
     };
+  };
+
+  // ---------- transaction types (form labels + list labels) ----------
+  // Ledger rules live in LedgerCore; this table only drives which fields show and how they read.
+  // noZar: zar hidden and fixed 0 (transfer). zarOptional: blank = 0. noFee: fee hidden (no ledger effect).
+  const OUT_TYPES = ['sell', 'spend', 'gift_out', 'transfer', 'swap'];
+  const TYPE_UI = {
+    buy: { label: 'Buy', title: 'Add a buy', zar: 'Amount spent (ZAR)', qty: 'Coins received', fee: 'Fee (coins)',
+      listZar: 'Spent', listQty: 'Received',
+      hint: 'Bought more? Log it and your average updates instantly.' },
+    sell: { label: 'Sell', title: 'Add a sell', zar: 'Amount received (ZAR)', qty: 'Coins sold', fee: 'Fee (coins)',
+      listZar: 'Received', listQty: 'Sold',
+      hint: 'Selling? Log it and realised P&L updates instantly.' },
+    airdrop: { label: 'Airdrop', title: 'Add an airdrop', zar: 'Value at receipt (ZAR, optional)', qty: 'Coins received',
+      zarOptional: true, noFee: true, listZar: 'Value', listQty: 'Received',
+      hint: 'Free coins. Leave ZAR at 0, or enter fair value as your cost basis.' },
+    gift_in: { label: 'Gift in', title: 'Add a gift received', zar: 'Value at receipt (ZAR, optional)', qty: 'Coins received',
+      zarOptional: true, noFee: true, listZar: 'Value', listQty: 'Received',
+      hint: 'Coins gifted to you. ZAR value is your cost basis (0 if unknown).' },
+    gift_out: { label: 'Gift out', title: 'Add a gift sent', zar: 'Value (ZAR, optional)', qty: 'Coins gifted', fee: 'Fee (coins)',
+      zarOptional: true, listZar: 'Value', listQty: 'Gifted',
+      hint: 'Coins you gave away. Coins you hold are reduced; fee coins come off too.' },
+    spend: { label: 'Spend', title: 'Add a spend', zar: 'Value of goods (ZAR, optional)', qty: 'Coins spent', fee: 'Fee (coins)',
+      zarOptional: true, listZar: 'Value', listQty: 'Spent',
+      hint: 'Paid for something with crypto. ZAR is the fair value of what you got (0 if unknown).' },
+    transfer: { label: 'Transfer', title: 'Add a transfer', qty: 'Coins moved (info only)', fee: 'Network fee (coins, burned)',
+      noZar: true, listZar: 'ZAR', listQty: 'Moved',
+      hint: 'Moving between wallets. Coins stay in your portfolio; only the fee is burned.' },
+    swap: { label: 'Swap', title: 'Add a swap', zar: 'Swap value (ZAR)', qty: 'Coins sent (out)', fee: 'Fee out (coins)',
+      swap: true, qtyIn: 'Coins received (net)', feeIn: 'Fee in (coins, recorded)', listZar: 'Value', listQty: 'Sent',
+      hint: 'Coin for coin. Pick the coin you receive; if it is missing, add it under Add a coin first.' },
   };
 
   // ---------- number tweening (so live updates glide instead of snapping) ----------
@@ -1128,7 +1850,7 @@ const LedgerCore = (() => {
     setNum($('#heroPrice'), s.headline, fmtZAR);
 
     if (s.count === 0) {
-      sub.append(el('span', null, 'No buys yet for ' + meta.name + ' — add your first below.'));
+      sub.append(el('span', null, 'No transactions yet for ' + meta.name + ' — add your first below.'));
       return;
     }
 
@@ -1212,6 +1934,41 @@ const LedgerCore = (() => {
     }
   }
 
+  function renderTradeQuality(byCoin) {
+    const rows = Object.values(byCoin).flatMap((c) => c.sellRows);
+    const q = LedgerCore.tradeQuality(rows, LedgerCore.portfolio(byCoin, prices).invested);
+    const trade = (r) => (r ? `${fmtSigned(r.realised)} · ${r.coin}` : '—');
+    const best = $('#tqBest'), worst = $('#tqWorst');
+    best.textContent = trade(q.best);
+    worst.textContent = trade(q.worst);
+    setTone(best, q.best && q.best.realised);
+    setTone(worst, q.worst && q.worst.realised);
+    $('#tqWinRate').textContent = q.winRate == null ? '—' : `${(q.winRate * 100).toFixed(0)}% of ${q.count}`;
+    $('#tqFeeDrag').textContent = q.feeDragPct == null ? '—' : `${q.feeDragPct.toFixed(2)}%`;
+    $('#tqNote').textContent = q.count
+      ? 'Realised on sells, spends, gifts out and swaps (transfer fee burns excluded). Fee drag = disposal fees at average cost ÷ total invested.'
+      : 'No sells, spends, gifts out or swaps recorded yet.';
+  }
+
+  function renderAvgFifo() {
+    const list = $('#avgFifoRows');
+    list.textContent = '';
+    const r = LedgerCore.avgCostVsFifo(state.tx, prices);
+    if (!r.ok || r.rows.length === 0) { list.append(el('li', 'market-note', 'No holdings to compare yet.')); return; }
+    const line = (name, v) => {
+      const li = el('li');
+      li.append(el('span', 'al-name', name));
+      li.append(el('span', 'al-act num', `Avg ${fmtZAR(v.avgCost)} · FIFO ${fmtZAR(v.fifoCost)} · Δ ${fmtSigned(v.diff)}`));
+      list.append(li);
+      if (v.avgUnrealised != null) {
+        list.append(el('li', 'market-note', `${name} unrealised: avg-cost ${fmtSigned(v.avgUnrealised)} · FIFO ${fmtSigned(v.fifoUnrealised)}`));
+      }
+    };
+    line('Portfolio', r.portfolio);
+    const row = r.rows.find((x) => x.coin === selected);
+    if (row) line(row.coin, row);
+  }
+
   function renderFilter(byCoin) {
     const wrap = $('#coinFilter');
     const prevScroll = wrap.scrollLeft;
@@ -1234,8 +1991,8 @@ const LedgerCore = (() => {
 
   function renderBuys(byCoin) {
     $('#buysTitle').textContent = selected === 'ALL'
-      ? 'All coins'
-      : `${coinMeta(selected).name} buys`;
+      ? 'All transactions'
+      : `${coinMeta(selected).name} transactions`;
     const txCountEl = $('#txCount');
     if (txCountEl) txCountEl.textContent = `${state.tx.length} ${state.tx.length === 1 ? 'transaction' : 'transactions'}`;
     const list = $('#buyList');
@@ -1244,11 +2001,11 @@ const LedgerCore = (() => {
     // Display order: datetime desc, ties by insertion desc (newest entry first).
     const sorted = state.tx
       .map((t, i) => ({ t, i }))
-      .filter(({ t }) => selected === 'ALL' || t.coin === selected)
+      .filter(({ t }) => selected === 'ALL' || t.coin === selected || t.coinIn === selected)
       .sort((a, b) => (a.t.datetime < b.t.datetime ? 1 : a.t.datetime > b.t.datetime ? -1 : b.i - a.i));
 
     if (sorted.length === 0) {
-      list.appendChild(el('li', 'empty', 'No buys yet. Add your first one below.'));
+      list.appendChild(el('li', 'empty', 'No transactions yet. Add your first one below.'));
       return;
     }
 
@@ -1257,7 +2014,8 @@ const LedgerCore = (() => {
       const qty = LedgerCore.parseDecimal(t.qty).value;
       const fee = LedgerCore.parseDecimal(t.fee ?? 0).value;
       const zar = LedgerCore.parseDecimal(t.zar).value;
-      const price = t.price ?? (t.type === 'buy' ? zar / (qty + fee) : zar / qty);
+      const ui = TYPE_UI[t.type];
+      const price = t.price ?? (t.type === 'buy' ? zar / (qty + fee) : (zar > 0 ? zar / qty : null));
 
       const row = el('li', 'buy-row');
       row.dataset.id = t.id;
@@ -1265,23 +2023,39 @@ const LedgerCore = (() => {
       const when = el('div', 'buy-when');
       when.appendChild(el('span', 'buy-date', date));
       if (time) when.appendChild(el('span', 'buy-time num', time));
+      const tags = el('div', 'buy-tags');
+      tags.appendChild(el('span', 'tx-type', ui.label));
+      if (t.exchange) tags.appendChild(el('span', 'tx-exch', t.exchange));
+      when.appendChild(tags);
+      if (t.note) {
+        const note = el('span', 'tx-note', t.note);
+        note.title = t.note;
+        when.appendChild(note);
+      }
       row.appendChild(when);
 
       const spent = el('div', 'metric');
-      spent.appendChild(el('span', 'label', t.type === 'buy' ? 'Spent' : 'Received'));
-      spent.appendChild(el('span', 'value num', fmtZAR(zar)));
+      spent.appendChild(el('span', 'label', ui.listZar));
+      spent.appendChild(el('span', 'value num', t.type === 'transfer' ? '—' : fmtZAR(zar)));
       row.appendChild(spent);
 
       const received = el('div', 'metric');
-      received.appendChild(el('span', 'label', t.type === 'buy' ? 'Received' : 'Sold'));
+      received.appendChild(el('span', 'label', ui.listQty));
       received.appendChild(el('span', 'value num', `${fmtBTC(qty)} ${t.coin}`));
       if (fee > 0) received.appendChild(el('span', 'sub num', `fee ${fmtBTC(fee)}`));
       row.appendChild(received);
 
       const unit = el('div', 'metric');
-      unit.appendChild(el('span', 'label', 'Price'));
-      unit.appendChild(el('span', 'value num', price != null ? fmtZAR(price) : '—'));
-      unit.appendChild(el('span', 'sub', 'per ' + t.coin));
+      if (t.type === 'swap') {
+        unit.appendChild(el('span', 'label', 'Received'));
+        unit.appendChild(el('span', 'value num', `${fmtBTC(LedgerCore.parseDecimal(t.qtyIn).value)} ${t.coinIn}`));
+        const feeIn = LedgerCore.parseDecimal(t.feeIn ?? 0).value;
+        if (feeIn > 0) unit.appendChild(el('span', 'sub num', `fee ${fmtBTC(feeIn)}`));
+      } else {
+        unit.appendChild(el('span', 'label', 'Price'));
+        unit.appendChild(el('span', 'value num', price != null ? fmtZAR(price) : '—'));
+        unit.appendChild(el('span', 'sub', 'per ' + t.coin));
+      }
       row.appendChild(unit);
 
       const edit = el('button', 'edit', 'Edit');
@@ -1319,6 +2093,8 @@ const LedgerCore = (() => {
     renderHero(byCoin, held);
     renderStats(byCoin);
     renderHoldings(byCoin, held);
+    renderTradeQuality(byCoin);
+    renderAvgFifo();
     renderMarket(byCoin, held);
     renderFilter(byCoin);
     renderBuys(byCoin);
@@ -1331,7 +2107,7 @@ const LedgerCore = (() => {
   // Separate in-flight guards per endpoint: a slow price fetch must not drop
   // (or be dropped by) a search typed meanwhile; chart and the two mood feeds
   // (Task 7) each own a slot too.
-  const guards = { prices: false, search: false, chart: false, moodFng: false, moodGlobal: false };
+  const guards = { prices: false, search: false, chart: false, equity: false, moodFng: false, moodGlobal: false };
 
   async function refreshPrices() {
     if (guards.prices) return;
@@ -1365,18 +2141,27 @@ const LedgerCore = (() => {
   }
 
   // ---------- market panel (rev 5: sparkline + donut + mood) ----------
-  // Apple-system accent language (korea_hkg look): vivid accents, per-coin colors.
-  const COIN_RAMP = ['#ff9f0a', '#2997ff', '#bf5af2', '#30d158', '#ff375f', '#5ac8fa'];
+  // Teal ops / glass-neon: teal accent + glow on sparkline, equity curve and gauge;
+  // per-coin colors (coin identity) stay on the donut and badges.
+  const ACCENT_COLOR = '#2dd4bf';
+  const GLOW_COLOR = 'rgba(45, 212, 191, 0.65)';
+  const COIN_RAMP = ['#2dd4bf', '#2997ff', '#bf5af2', '#30d158', '#ff375f', '#5ac8fa'];
   const coinColor = (coinKey, i) => {
     const meta = coinMeta(coinKey);
     return (meta && meta.color) || COIN_RAMP[i % COIN_RAMP.length];
   };
-  const fngColor = (v) => (v == null ? '#8e8e93' : v <= 24 ? '#ff375f' : v <= 44 ? '#ff9f0a' : v <= 54 ? '#8e8e93' : '#30d158');
-  // Session cache: CoinGecko id -> { points: number[], fetchedAt: Date }.
+  const fngColor = (v) => (v == null ? '#8e8e93' : v <= 24 ? '#ff375f' : v <= 44 ? '#ff9f0a' : v <= 54 ? ACCENT_COLOR : '#30d158');
+  // Shared chart window (days). Module-level so Task 7's equity curve reuses
+  // it: read chartRangeDays, change it via setChartRangeDays().
+  const CHART_RANGES = [{ days: 7, label: '7d' }, { days: 30, label: '30d' }, { days: 90, label: '90d' }, { days: 365, label: '1y' }];
+  let chartRangeDays = 30;
+  const chartRangeLabel = () => (CHART_RANGES.find((r) => r.days === chartRangeDays) || CHART_RANGES[1]).label;
+  // Session cache: `${coinId}|${days}` -> { points: number[], fetchedAt: Date }.
   // Keyed by coin id (not registry key) so a coin's series survives registry
   // reshuffles; failures are never cached (the next trigger retries).
   const chartCache = new Map();
-  let lastChartId = null;      // id whose fetch is done or in flight
+  const chartKey = (id, days) => `${id}|${days}`;
+  let lastChartKey = null;     // id|days whose fetch is done or in flight
   let pendingChartCoin = null; // coin key queued while guards.chart was busy
   let moodFng = null;          // { value: number, classification: string }
   let moodFngFailed = false;
@@ -1410,8 +2195,21 @@ const LedgerCore = (() => {
     const padX = 6, padY = 10;
     const x = (i) => padX + (i / (points.length - 1)) * (w - padX * 2);
     const y = (v) => h - padY - ((v - min) / span) * (h - padY * 2);
+    // Faint teal wash under the line, then the neon-glow stroke on top.
+    const wash = ctx.createLinearGradient(0, 0, 0, h);
+    wash.addColorStop(0, 'rgba(45, 212, 191, 0.16)');
+    wash.addColorStop(1, 'rgba(45, 212, 191, 0)');
     ctx.beginPath();
     points.forEach((v, i) => (i === 0 ? ctx.moveTo(x(i), y(v)) : ctx.lineTo(x(i), y(v))));
+    ctx.lineTo(x(points.length - 1), h);
+    ctx.lineTo(x(0), h);
+    ctx.closePath();
+    ctx.fillStyle = wash;
+    ctx.fill();
+    ctx.beginPath();
+    points.forEach((v, i) => (i === 0 ? ctx.moveTo(x(i), y(v)) : ctx.lineTo(x(i), y(v))));
+    ctx.shadowColor = GLOW_COLOR;
+    ctx.shadowBlur = 12;
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
     ctx.lineJoin = 'round';
@@ -1422,6 +2220,7 @@ const LedgerCore = (() => {
     ctx.arc(x(points.length - 1), y(points[points.length - 1]), 3, 0, Math.PI * 2);
     ctx.fillStyle = color;
     ctx.fill();
+    ctx.shadowBlur = 0;
   }
 
   function drawDonut(canvas, slices) {
@@ -1460,39 +2259,51 @@ const LedgerCore = (() => {
     const frac = Math.min(100, Math.max(0, value)) / 100;
     if (frac <= 0) return;
     ctx.strokeStyle = fngColor(value);
+    ctx.shadowColor = GLOW_COLOR;
+    ctx.shadowBlur = 14;
     ctx.beginPath();
     ctx.arc(cx, cy, r, Math.PI, Math.PI + frac * Math.PI);
     ctx.stroke();
+    ctx.shadowBlur = 0;
   }
 
-  async function fetchSparkline(coinKey) {
+  // One market_chart request -> cache entry. `points` feeds the sparkline;
+  // `daily` (YYYY-MM-DD UTC -> last close of that day) feeds the equity curve.
+  async function loadChart(id, days) {
+    const res = await fetch(`${CHART_BASE_URL}/${encodeURIComponent(id)}/market_chart?vs_currency=zar&days=${days}`, { headers: { accept: 'application/json' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const raw = Array.isArray(data.prices) ? data.prices.filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) : [];
+    const daily = {};
+    raw.slice().sort((a, b) => a[0] - b[0]).forEach(([t, v]) => { daily[new Date(t).toISOString().slice(0, 10)] = v; });
+    return { points: raw.map((p) => p[1]), daily, fetchedAt: new Date() };
+  }
+
+  async function fetchSparkline(coinKey, days) {
     const meta = coinMeta(coinKey);
     const id = meta && meta.id;
     if (!id) return;
     if (guards.chart) { pendingChartCoin = coinKey; return; }
     guards.chart = true;
     try {
-      const res = await fetch(`${CHART_BASE_URL}/${encodeURIComponent(id)}/market_chart?vs_currency=zar&days=30`, { headers: { accept: 'application/json' } });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      const points = Array.isArray(data.prices)
-        ? data.prices.map((p) => (Array.isArray(p) ? p[1] : NaN)).filter(Number.isFinite)
-        : [];
-      chartCache.set(id, { points, fetchedAt: new Date() });
+      chartCache.set(chartKey(id, days), await loadChart(id, days));
     } catch (_) {
-      // Failure is not cached: a coin change or page load retries.
+      // Failure is not cached: drop lastChartKey so switching away and back
+      // (or re-clicking the same range) retries instead of rendering empty.
+      if (lastChartKey === chartKey(id, days)) lastChartKey = null;
     } finally {
       guards.chart = false;
       const next = pendingChartCoin;
       pendingChartCoin = null;
-      if (next != null && next !== coinKey) {
-        // A different coin was queued mid-flight; drop lastChartId so
+      if (next != null) {
+        // A different coin/range was queued mid-flight; drop lastChartKey so
         // syncSparkline re-resolves and actually fetches it.
-        lastChartId = null;
+        lastChartKey = null;
         syncSparkline();
       } else {
         renderSparkline();
       }
+      syncEquity(); // the cache just grew; equity may have been waiting on this key
     }
   }
 
@@ -1501,14 +2312,16 @@ const LedgerCore = (() => {
     const changeEl = $('#sparkChange'), noteEl = $('#sparkNote');
     const coin = chartCoinKey(held);
     const meta = coinMeta(coin);
-    const entry = meta && meta.id ? chartCache.get(meta.id) : null;
+    const label = chartRangeLabel();
+    $('#sparkTitle').textContent = `${chartRangeDays === 365 ? '1-year' : `${chartRangeDays}-day`} trend`;
+    const entry = meta && meta.id ? chartCache.get(chartKey(meta.id, chartRangeDays)) : null;
     if (!entry || entry.points.length < 2) {
       changeEl.textContent = '—';
       changeEl.classList.remove('pos', 'neg');
-      drawSparkline($('#sparkCanvas'), [], coinColor(coin, 0)); // clears the canvas
+      drawSparkline($('#sparkCanvas'), [], ACCENT_COLOR); // clears the canvas
       noteEl.textContent = entry
-        ? 'Not enough data for a 30-day trend.'
-        : (guards.chart ? 'Fetching 30-day trend…' : 'Trend unavailable — switch coins or reload to retry.');
+        ? `Not enough data for a ${label} trend.`
+        : (guards.chart ? `Fetching ${label} trend…` : 'Trend unavailable — switch coins or reload to retry.');
       return;
     }
     const pts = entry.points;
@@ -1523,24 +2336,111 @@ const LedgerCore = (() => {
       changeEl.classList.toggle('pos', pct >= 0);
       changeEl.classList.toggle('neg', pct < 0);
     }
-    drawSparkline($('#sparkCanvas'), pts, coinColor(coin, 0));
-    noteEl.textContent = `30-day ZAR trend · ${coin}`;
+    drawSparkline($('#sparkCanvas'), pts, ACCENT_COLOR);
+    noteEl.textContent = `${label} ZAR trend · ${coin}`;
   }
 
   // Fetch trigger (ruling): page load, coin change, import — never the 30 s
-  // price tick. lastChartId makes render-driven redraws fetch-free: only a
-  // newly-resolved coin id (or a cache miss for one) hits the network.
+  // price tick. lastChartKey makes render-driven redraws fetch-free: only a
+  // newly-resolved coin id|days (or a cache miss for one) hits the network.
   function syncSparkline(held) {
     if (!held) held = heldCoins(coreByCoin());
     const coin = chartCoinKey(held);
     const meta = coinMeta(coin);
     const id = meta && meta.id;
     if (!id) return;
-    if (id === lastChartId || chartCache.has(id)) { renderSparkline(held); return; }
-    lastChartId = id;
-    fetchSparkline(coin);      // sets guards.chart synchronously
+    const key = chartKey(id, chartRangeDays);
+    if (key === lastChartKey || chartCache.has(key)) { renderSparkline(held); return; }
+    lastChartKey = key;
+    fetchSparkline(coin, chartRangeDays); // sets guards.chart synchronously
     renderSparkline(held);     // shows the fetching note right away
   }
+
+  // ---------- equity curve (Task 7) ----------
+  // Needs a daily-close series for every coin that appears in the ledger (a coin
+  // sold out mid-window still valued earlier in it). Reuses chartCache entries
+  // (`id|days`), fetched one at a time to stay gentle on CoinGecko's rate limit.
+  // Fetch trigger = render-time cache miss (load, range change, import) — never
+  // the 30 s tick, since cached keys never refetch. Failures are remembered for
+  // the session (equityFailed) so renders don't retry-loop; reload retries.
+  const EQUITY_COLOR = ACCENT_COLOR;
+  const equityFailed = new Set();
+  const equityIds = (byCoin) => Object.keys(byCoin).map((c) => [c, coinMeta(c) && coinMeta(c).id]).filter(([, id]) => id);
+  const sparkFetching = (key) => guards.chart && lastChartKey === key;
+  // Keys not yet cached (or failed) for this range, including one the sparkline may be loading.
+  function equityPending(byCoin, days) {
+    return equityIds(byCoin).map(([, id]) => chartKey(id, days))
+      .filter((k) => !chartCache.has(k) && !equityFailed.has(k));
+  }
+
+  function renderEquity(byCoin) {
+    if (!byCoin) byCoin = coreByCoin();
+    const changeEl = $('#equityChange'), noteEl = $('#equityNote'), canvas = $('#equityCanvas');
+    const days = chartRangeDays, label = chartRangeLabel();
+    $('#equityTitle').textContent = 'Portfolio value';
+    const clear = (note) => {
+      changeEl.textContent = '—';
+      changeEl.classList.remove('pos', 'neg');
+      drawSparkline(canvas, [], EQUITY_COLOR);
+      noteEl.textContent = note;
+    };
+    if (equityPending(byCoin, days).length) { clear(`Fetching ${label} price history…`); return; }
+    const pricesByCoinDay = {};
+    equityIds(byCoin).forEach(([coin, id]) => {
+      const entry = chartCache.get(chartKey(id, days));
+      if (entry) pricesByCoinDay[coin] = entry.daily;
+    });
+    const { points, gaps } = LedgerCore.equitySeries({ tx: state.tx, pricesByCoinDay, rangeDays: days });
+    const values = points.map((p) => p.value);
+    const first = values.find((v) => v > 0);
+    if (values.length < 2 || first == null) { clear(`Not enough data for a ${label} portfolio value.`); return; }
+    const last = values[values.length - 1];
+    const pct = ((last - first) / first) * 100;
+    changeEl.textContent = fmtPct(pct);
+    changeEl.classList.toggle('pos', pct >= 0);
+    changeEl.classList.toggle('neg', pct < 0);
+    drawSparkline(canvas, values, EQUITY_COLOR);
+    const gapCoins = [...new Set(gaps.map((g) => g.split('@')[0]))];
+    noteEl.textContent = `${label} crypto value, ${fmtZAR(last)} now (cash invested not included)`
+      + (gapCoins.length ? ` · partial: no price history for ${gapCoins.join(', ')}` : '');
+  }
+
+  async function fetchEquityCharts(days) {
+    try {
+      for (const [, id] of equityIds(coreByCoin())) {
+        if (chartRangeDays !== days) break; // range moved on; syncEquity below restarts for the new one
+        const key = chartKey(id, days);
+        if (chartCache.has(key) || equityFailed.has(key) || sparkFetching(key)) continue;
+        try { chartCache.set(key, await loadChart(id, days)); } catch (_) { equityFailed.add(key); }
+        renderEquity();
+      }
+    } finally {
+      guards.equity = false;
+    }
+    syncEquity();
+  }
+
+  function syncEquity(byCoin) {
+    if (!byCoin) byCoin = coreByCoin();
+    renderEquity(byCoin);
+    if (guards.equity) return;
+    const todo = equityPending(byCoin, chartRangeDays).filter((k) => !sparkFetching(k));
+    if (!todo.length) return;
+    guards.equity = true;
+    fetchEquityCharts(chartRangeDays);
+  }
+
+  function setChartRangeDays(days) {
+    if (!CHART_RANGES.some((r) => r.days === days) || days === chartRangeDays) return;
+    chartRangeDays = days;
+    document.querySelectorAll('#rangePills .range-pill').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.days) === days)));
+    syncSparkline();
+    syncEquity();
+  }
+  $('#rangePills').addEventListener('click', (e) => {
+    const b = e.target.closest('.range-pill');
+    if (b) setChartRangeDays(Number(b.dataset.days));
+  });
 
   function renderDonut(byCoin, held) {
     const canvas = $('#donutCanvas'), legend = $('#donutLegend'), note = $('#donutNote');
@@ -1571,6 +2471,77 @@ const LedgerCore = (() => {
       ? `Excluded (no live price): ${d.excluded.join(', ')}`
       : '';
   }
+
+  // ---------- allocation targets (Task 9) ----------
+  // Inputs are rebuilt only when the coin set / saved targets change (or after a save), never
+  // while one is focused, so the 30 s price re-render cannot wipe what the user is typing.
+  let allocSig = '';
+  const allocTargets = () => (state.meta && state.meta.allocationTargets) || {};
+  const allocError = (msg) => { $('#allocError').textContent = msg; };
+  const ALLOC_REASONS = {
+    'sum-over-100': 'Targets add up to more than 100% — lower one before saving.',
+    'bad-pct': 'Each target must be a number from 0 to 100.',
+    'bad-targets': 'Targets could not be read.',
+  };
+
+  function saveAllocTargets(next) {
+    const v = LedgerCore.validateAllocationTargets(next);
+    if (!v.ok) { allocError(ALLOC_REASONS[v.reason] || 'Invalid targets.'); return; }
+    state.meta = { ...(state.meta ?? {}), allocationTargets: next };
+    persist();
+    allocError('');
+    allocSig = '';
+    render();
+  }
+
+  function renderAllocation(held, valueByCoin) {
+    const targets = allocTargets();
+    const coins = [...new Set([...held, ...Object.keys(targets).filter((c) => state.coins[c])])];
+    const wrap = $('#allocTargets');
+    const sig = JSON.stringify([coins, targets]);
+    if (sig !== allocSig && !wrap.contains(document.activeElement)) {
+      allocSig = sig;
+      wrap.textContent = '';
+      for (const coin of coins) {
+        const label = el('label', null, coin);
+        const input = el('input');
+        input.type = 'number'; input.min = '0'; input.max = '100'; input.step = 'any'; input.inputMode = 'decimal';
+        input.dataset.coin = coin;
+        input.setAttribute('aria-label', `${coin} target percent`);
+        if (coin in targets) input.value = String(targets[coin]);
+        label.append(input);
+        wrap.append(label);
+      }
+    }
+
+    const list = $('#allocDrift');
+    list.textContent = '';
+    const d = LedgerCore.allocationDrift(targets, valueByCoin);
+    for (const r of d.rows) {
+      const li = el('li');
+      li.append(badgeFor(r.coin), el('span', 'al-name', r.coin));
+      li.append(el('span', 'num', `${r.actualPct.toFixed(1)}% vs ${r.targetPct}%`));
+      const off = Math.abs(r.driftPct) < 0.05;
+      const act = el('span', 'al-act num', off ? 'on target' : r.rebalanceZar === 0 ? '—'
+        : `${r.rebalanceZar > 0 ? 'Add' : 'Trim'} ${fmtZAR(Math.abs(r.rebalanceZar))}`);
+      li.append(act);
+      list.append(li);
+    }
+    if (d.rows.length) list.append(el('li', 'market-note', `Unallocated ${d.unallocatedPct.toFixed(1)}% · positive = add, based on live value of priced coins`));
+  }
+
+  $('#allocSave').addEventListener('click', () => {
+    const next = {};
+    for (const input of document.querySelectorAll('#allocTargets input')) {
+      const raw = input.value.trim();
+      if (raw === '') continue;
+      const n = Number(raw);
+      if (!Number.isFinite(n)) { allocError(ALLOC_REASONS['bad-pct']); return; }
+      next[input.dataset.coin] = n;
+    }
+    saveAllocTargets(next);
+  });
+  $('#allocClear').addEventListener('click', () => saveAllocTargets({}));
 
   function renderMood() {
     const valueEl = $('#moodValue'), classEl = $('#moodClass');
@@ -1652,7 +2623,13 @@ const LedgerCore = (() => {
     $('#marketSection').style.display = held.length ? '' : 'none';
     if (!held.length) return;
     syncSparkline(held);
+    syncEquity(byCoin);
     renderDonut(byCoin, held);
+    const valueByCoin = {};
+    for (const c of held) {
+      if (Number.isFinite(prices[c])) valueByCoin[c] = LedgerCore.statsFor(byCoin, c).held * prices[c];
+    }
+    renderAllocation(held, valueByCoin);
     renderMood();
   }
 
@@ -1674,8 +2651,8 @@ const LedgerCore = (() => {
 
   let formMode = 'buy';
   let editingId = null;
-  const modeBuyBtn = $('#modeBuy');
-  const modeSellBtn = $('#modeSell');
+  const typeSelect = $('#f-type');
+  const coinInSelect = $('#f-coin-in');
   const formTitleEl = $('#formTitle');
   const formHintEl = $('#formHint');
   const submitBtn = form.querySelector('.btn-primary');
@@ -1692,7 +2669,7 @@ const LedgerCore = (() => {
     coinSelect.textContent = '';
     const editCoin = editingId != null ? (state.tx.find((t) => t.id === editingId) || {}).coin : null;
     for (const [code, meta] of Object.entries(state.coins)) {
-      if (formMode === 'sell' && !held.has(code) && code !== editCoin) continue;
+      if (OUT_TYPES.includes(formMode) && !held.has(code) && code !== editCoin) continue;
       const opt = el('option', null, code + ' — ' + meta.name);
       opt.value = code;
       coinSelect.append(opt);
@@ -1701,38 +2678,57 @@ const LedgerCore = (() => {
     else if (coinSelect.options.length) coinSelect.value = coinSelect.options[0].value;
   };
 
+  // Swap "coin in": any registered coin except the coin going out.
+  const refreshCoinInOptions = () => {
+    const prev = coinInSelect.value;
+    coinInSelect.textContent = '';
+    for (const [code, meta] of Object.entries(state.coins)) {
+      if (code === coinSelect.value) continue;
+      const opt = el('option', null, code + ' — ' + meta.name);
+      opt.value = code;
+      coinInSelect.append(opt);
+    }
+    if (coinInSelect.querySelector('option[value="' + prev + '"]')) coinInSelect.value = prev;
+  };
+
   const applyMode = () => {
-    modeBuyBtn.classList.toggle('selected', formMode === 'buy');
-    modeSellBtn.classList.toggle('selected', formMode === 'sell');
-    modeBuyBtn.setAttribute('aria-pressed', String(formMode === 'buy'));
-    modeSellBtn.setAttribute('aria-pressed', String(formMode === 'sell'));
-    modeBuyBtn.disabled = editingId != null;
-    modeSellBtn.disabled = editingId != null;
-    $('#lblQty').textContent = formMode === 'buy' ? 'Coins received' : 'Coins sold';
-    $('#lblZar').textContent = formMode === 'buy' ? 'Amount spent (ZAR)' : 'Amount received (ZAR)';
-    $('#lblFee').textContent = 'Fee (coins)';
-    submitBtn.textContent = editingId ? 'Save changes' : (formMode === 'buy' ? 'Add buy' : 'Add sell');
-    formTitleEl.textContent = editingId
-      ? (formMode === 'buy' ? 'Edit buy' : 'Edit sell')
-      : (formMode === 'buy' ? 'Add a buy' : 'Add a sell');
+    const ui = TYPE_UI[formMode];
+    typeSelect.value = formMode;
+    typeSelect.disabled = editingId != null; // type is fixed once a transaction exists
+    $('#lblCoin').textContent = ui.swap ? 'Coin out (sent)' : 'Coin';
+    $('#lblQty').textContent = ui.qty;
+    $('#lblZar').textContent = ui.zar ?? '';
+    $('#lblFee').textContent = ui.fee ?? 'Fee (coins)';
+    $('#fieldZar').hidden = !!ui.noZar;
+    $('#fieldFee').hidden = !!ui.noFee;
+    for (const id of ['#fieldCoinIn', '#fieldQtyIn', '#fieldFeeIn']) $(id).hidden = !ui.swap;
+    if (ui.swap) {
+      $('#lblQtyIn').textContent = ui.qtyIn;
+      $('#lblFeeIn').textContent = ui.feeIn;
+    }
+    submitBtn.textContent = editingId ? 'Save changes' : 'Add ' + ui.label.toLowerCase();
+    formTitleEl.textContent = editingId ? ui.title.replace(/^Add an? /, 'Edit ') : ui.title;
     $('#addSection').setAttribute('aria-label', formTitleEl.textContent);
     formHintEl.textContent = editingId
       ? 'Changes revalidate the whole ledger before saving.'
-      : (formMode === 'buy'
-        ? 'Bought more? Log it and your average updates instantly.'
-        : 'Selling? Log it and realised P&L updates instantly.');
+      : ui.hint;
     cancelBtn.classList.toggle('show', editingId != null);
     refreshCoinOptions();
+    refreshCoinInOptions();
   };
 
   const exitEdit = () => { editingId = null; applyMode(); };
 
-  modeBuyBtn.addEventListener('click', () => { if (editingId == null) { formMode = 'buy'; applyMode(); } });
-  modeSellBtn.addEventListener('click', () => { if (editingId == null) { formMode = 'sell'; applyMode(); } });
+  typeSelect.addEventListener('change', () => {
+    if (editingId == null) { formMode = typeSelect.value; errorEl.textContent = ''; applyMode(); updatePreview(); }
+    else typeSelect.value = formMode;
+  });
+  coinSelect.addEventListener('change', refreshCoinInOptions);
   cancelBtn.addEventListener('click', () => {
     exitEdit();
     form.reset();
     syncFormCoin();
+    applyMode(); // form.reset() snaps the selects back to their first option
     $('#f-datetime').value = nowLocalInput();
     errorEl.textContent = '';
     updatePreview();
@@ -1749,6 +2745,10 @@ const LedgerCore = (() => {
   };
 
   const updatePreview = () => {
+    if (TYPE_UI[formMode].noZar) {
+      previewEl.textContent = 'Coins stay in your portfolio — only the fee is burned.';
+      return;
+    }
     const zar = parseFloat($('#f-zar').value);
     const amt = parseFloat($('#f-btc').value);
     const fee = parseFloat($('#f-fee').value) || 0;
@@ -1762,47 +2762,88 @@ const LedgerCore = (() => {
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    const ui = TYPE_UI[formMode];
     const coin = coinSelect.value;
     const datetime = $('#f-datetime').value;
-    const zar = parseFloat($('#f-zar').value);
+    // Hidden/optional fields: transfer zar is fixed 0; optional-zar types treat blank as 0.
+    const zarRaw = $('#f-zar').value.trim();
+    const zar = ui.noZar ? 0 : (zarRaw === '' ? (ui.zarOptional ? 0 : NaN) : parseFloat(zarRaw));
     const amt = parseFloat($('#f-btc').value);
     const feeRaw = $('#f-fee').value.trim();
-    const fee = feeRaw === '' ? 0 : parseFloat(feeRaw);
+    const fee = ui.noFee || feeRaw === '' ? 0 : parseFloat(feeRaw);
+    const note = $('#f-note').value.trim();
+    const exchange = $('#f-exchange').value;
 
+    // Per-type ZAR rules (> 0 vs >= 0) are enforced by the ledger replay below.
     const valid = state.coins[coin] && datetime
-      && Number.isFinite(zar) && zar > 0
+      && Number.isFinite(zar) && zar >= 0
       && Number.isFinite(amt) && amt > 0
       && Number.isFinite(fee) && fee >= 0;
 
     if (!valid) {
-      errorEl.textContent = 'Please enter a coin, a date, a ZAR amount above 0, and a coin amount above 0.';
+      errorEl.textContent = 'Please enter a coin, a date, a ZAR amount, and a coin amount above 0.';
       return;
+    }
+
+    let coinIn = null, qtyIn = null, feeIn = null;
+    if (ui.swap) {
+      coinIn = $('#f-coin-in').value;
+      const qtyInRaw = $('#f-qty-in').value.trim();
+      const feeInRaw = $('#f-fee-in').value.trim();
+      qtyIn = qtyInRaw === '' ? NaN : parseFloat(qtyInRaw);
+      feeIn = feeInRaw === '' ? 0 : parseFloat(feeInRaw);
+      if (!state.coins[coinIn]) {
+        errorEl.textContent = 'Pick the coin you received. If it is missing, add the coin under Add a coin first.';
+        return;
+      }
+      if (coinIn === coin) {
+        errorEl.textContent = 'A swap needs two different coins.';
+        return;
+      }
+      if (!Number.isFinite(qtyIn) || !Number.isFinite(feeIn) || feeIn < 0) {
+        errorEl.textContent = 'Enter the net coins received (and a fee of 0 or more).';
+        return;
+      }
     }
 
     // The form is novalidate, so step/min guards are inert: enforce the ledger's
     // <=8-decimal rule here, or a bad amount would persist and quarantine the
     // entire ledger as corrupt on the next boot.
-    if (!LedgerCore.parseDecimal(amt).ok || !LedgerCore.parseDecimal(zar).ok || !LedgerCore.parseDecimal(fee).ok) {
+    if (!LedgerCore.parseDecimal(amt).ok || !LedgerCore.parseDecimal(zar).ok || !LedgerCore.parseDecimal(fee).ok
+      || (ui.swap && (!LedgerCore.parseDecimal(qtyIn).ok || !LedgerCore.parseDecimal(feeIn).ok))) {
       errorEl.textContent = 'Qty, ZAR and fee may have at most 8 decimal places.';
       return;
     }
 
-    if (editingId == null && formMode === 'sell' && !heldCoinList().includes(coin)) {
-      errorEl.textContent = 'You can only sell coins you currently hold.';
+    if (note.length > 200) {
+      errorEl.textContent = 'Note must be 200 characters or fewer.';
       return;
     }
 
-    const entry = editingId
-      ? { id: editingId, type: formMode, datetime, coin, qty: amt, zar, fee }
-      : { id: uid(), type: formMode, datetime, coin, qty: amt, zar, fee };
+    if (editingId == null && OUT_TYPES.includes(formMode) && !heldCoinList().includes(coin)) {
+      errorEl.textContent = 'You can only sell, spend, gift, transfer or swap coins you currently hold.';
+      return;
+    }
+
+    const entry = { id: editingId ?? uid(), type: formMode, datetime, coin, qty: amt, zar, fee, note, exchange };
+    if (ui.swap) Object.assign(entry, { coinIn, qtyIn, feeIn });
     const trial = editingId
       ? state.tx.map((t) => (t.id === editingId ? entry : t))
       : state.tx.concat([entry]);
     const rep = LedgerCore.replay(trial);
     if (!rep.ok) {
+      const what = ui.label.toLowerCase();
       errorEl.textContent = rep.reason === 'over-sell'
         ? 'This sell exceeds what that coin holds after replaying the ledger.'
-        : 'Ledger rejected this change (' + rep.reason + ').';
+        : rep.reason === 'over-out'
+          ? (formMode === 'transfer'
+            ? 'The transfer fee exceeds what that coin holds after replaying the ledger.'
+            : 'This ' + what + ' exceeds what that coin holds after replaying the ledger.')
+          : rep.reason === 'zar-not-positive'
+            ? 'The ZAR amount must be above 0 for a ' + what + '.'
+            : rep.reason === 'swap-qtyin-not-positive'
+              ? 'Coins received must be above 0.'
+              : 'Ledger rejected this change (' + rep.reason + ').';
       return;
     }
 
@@ -1830,8 +2871,19 @@ const LedgerCore = (() => {
     const btn = e.target.closest('[data-remove]');
     if (!btn) return;
     const id = btn.dataset.remove;
-    if (!window.confirm('Remove this buy from your records?')) return;
-    state.tx = state.tx.filter((t) => t.id !== id);
+    if (!window.confirm('Remove this transaction from your records?')) return;
+    // Same gate as edit/import: a removal that breaks ledger replay (e.g. the buy
+    // funding a later sell) must not persist, or the next boot quarantines the ledger.
+    const candidate = { ...state, tx: state.tx.filter((t) => t.id !== id) };
+    const v = LedgerCore.validateState(candidate);
+    if (!v.ok) {
+      errorEl.textContent = 'Cannot remove this transaction: the rest of your ledger depends on it ('
+        + v.reason + '). Remove or edit the later transactions first.';
+      openSection($('#addSection'));
+      return;
+    }
+    errorEl.textContent = '';
+    state.tx = candidate.tx;
     persist();
     render();
     applyMode();
@@ -1852,8 +2904,17 @@ const LedgerCore = (() => {
     $('#f-zar').value = t.zar;
     $('#f-btc').value = t.qty;
     $('#f-fee').value = t.fee ? String(t.fee) : '';
+    $('#f-note').value = t.note ?? '';
+    $('#f-exchange').value = t.exchange ?? '';
+    if (t.type === 'swap') {
+      refreshCoinInOptions();
+      coinInSelect.value = t.coinIn;
+      $('#f-qty-in').value = t.qtyIn;
+      $('#f-fee-in').value = t.feeIn ? String(t.feeIn) : '';
+    }
     errorEl.textContent = '';
     updatePreview();
+    openSection($('#addSection'));
     form.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
@@ -1871,9 +2932,43 @@ const LedgerCore = (() => {
     URL.revokeObjectURL(url);
   };
 
+  const renderBackupNudge = () => {
+    const nudge = $('#backupNudge');
+    const text = BackupCore.backupNudge(state && state.meta, Date.now());
+    nudge.hidden = text === null;
+    nudge.textContent = text ?? '';
+  };
+
+  // Stamp lastExportAt only after the download was handed off; JSON/encrypted exports serialize
+  // `stamped` so the backup carries its own timestamp.
+  const commitExportStamp = (stamped) => {
+    state = stamped;
+    persist();
+    renderBackupNudge();
+  };
+
   $('#exportJson').addEventListener('click', () => {
-    downloadText(JSON.stringify(state, null, 2), 'application/json',
+    const stamped = BackupCore.stampExport(state, Date.now());
+    downloadText(JSON.stringify(stamped, null, 2), 'application/json',
       'crypto-backup-' + todayStamp() + '.json');
+    commitExportStamp(stamped);
+  });
+
+  // window.prompt shows the passphrase in clear; asked twice on export so a typo can't lock the backup.
+  $('#exportEnc').addEventListener('click', async () => {
+    const pass = window.prompt('Choose a passphrase for this backup. There is no recovery if you forget it.');
+    if (pass === null) return;
+    if (pass === '') { showBanner('error', 'Encrypted export cancelled: passphrase cannot be empty.'); return; }
+    if (window.prompt('Re-enter the passphrase to confirm.') !== pass) {
+      showBanner('error', 'Encrypted export cancelled: passphrases did not match.');
+      return;
+    }
+    const stamped = BackupCore.stampExport(state, Date.now());
+    let envelope;
+    try { envelope = await BackupCore.encryptBackup(JSON.stringify(stamped), pass); }
+    catch (err) { showBanner('error', 'Encrypted export failed: ' + err.message); return; }
+    downloadText(JSON.stringify(envelope), 'application/json', 'crypto-dashboard.v3.enc.json');
+    commitExportStamp(stamped);
   });
 
   $('#exportCsv').addEventListener('click', () => {
@@ -1881,6 +2976,7 @@ const LedgerCore = (() => {
     try { csv = LedgerCore.buildCsv(state); }
     catch (err) { showBanner('error', 'CSV export failed: ' + err.message); return; }
     downloadText(csv, 'text/csv', 'crypto-ledger-' + todayStamp() + '.csv');
+    commitExportStamp(BackupCore.stampExport(state, Date.now()));
   });
 
   const importFile = $('#importFile');
@@ -1893,10 +2989,17 @@ const LedgerCore = (() => {
     let obj;
     try { obj = JSON.parse(await file.text()); }
     catch (err) { showBanner('error', 'Import rejected: ' + err.message); return; }
+    if (BackupCore.isEnvelope(obj)) {
+      const pass = window.prompt('This backup is encrypted. Enter its passphrase.');
+      if (pass === null) return;
+      // Any failure here returns before `state` is touched: the existing ledger is never wiped.
+      try { obj = JSON.parse(await BackupCore.decryptBackup(obj, pass)); }
+      catch (err) { showBanner('error', 'Import rejected: ' + err.message + '. Your current ledger was not changed.'); return; }
+    }
     const v = LedgerCore.validateState(obj);
     if (!v.ok) { showBanner('error', 'Import rejected: ' + v.reason); return; }
     if (!window.confirm('Replace the current ledger with this file?')) return;
-    state = obj;
+    state = LedgerCore.migrateV2toV3(obj);
     // Imported registry may carry different CoinGecko ids than before; drop stale
     // prices so nothing mislabels the new holdings until the refetch lands.
     prices = {};
@@ -1911,6 +3014,120 @@ const LedgerCore = (() => {
     exitEdit();
     render();
     syncFormCoin();
+    renderBackupNudge();
+  });
+
+  // ---------- exchange CSV import ----------
+  const IMPORT_NAMES = { luno: 'Luno', valr: 'VALR', binance: 'Binance' };
+  const IMPORT_LIST_MAX = 5;
+
+  // Non-trade rows (deposits etc.) arrive from ImportCore as errors tagged "non-trade:"; show them as skipped.
+  function summarizeImport(parsed) {
+    const skipped = parsed.errors.filter((e) => String(e.reason).startsWith('non-trade'));
+    const errors = parsed.errors.filter((e) => !String(e.reason).startsWith('non-trade'));
+    const line = (e) => 'Line ' + e.line + ': ' + (e.reason === 'third-currency-fee'
+      ? 'fee paid in another currency is not recorded (the trade is imported without it)'
+      : e.reason);
+    return {
+      ok: parsed.rows.length,
+      skipped: skipped.length,
+      errors: errors.length,
+      warnings: parsed.warnings.length,
+      errorList: errors.slice(0, IMPORT_LIST_MAX).map(line),
+      warningList: parsed.warnings.slice(0, IMPORT_LIST_MAX).map(line),
+    };
+  }
+
+  // Pure: never touches `current`. Existing coins win over the import's stub entries; rows are appended.
+  function buildImportedState(current, parsed) {
+    const next = {
+      ...current,
+      coins: { ...parsed.coinsDelta, ...current.coins },
+      tx: current.tx.concat(parsed.rows),
+    };
+    const v = LedgerCore.validateState(next);
+    return v.ok ? { ok: true, state: next } : { ok: false, reason: v.reason };
+  }
+
+  const csvImportFile = $('#csvImportFile');
+  const csvImportNote = $('#csvImportNote');
+  const csvPreview = $('#csvPreview');
+  let pendingImport = null;
+
+  const closeCsvPreview = () => {
+    pendingImport = null;
+    csvPreview.hidden = true;
+    csvPreview.textContent = '';
+  };
+
+  const csvListBlock = (items, className) => {
+    const ul = el('ul', className);
+    for (const text of items) ul.append(el('li', null, text));
+    return ul;
+  };
+
+  function renderCsvPreview(format, parsed) {
+    const s = summarizeImport(parsed);
+    csvPreview.textContent = '';
+    csvPreview.append(
+      el('h3', null, IMPORT_NAMES[format] + ' import preview'),
+      el('div', null, `${s.ok} to import · ${s.skipped} skipped · ${s.errors} with errors · ${s.warnings} warnings`),
+    );
+    if (s.errorList.length) csvPreview.append(csvListBlock(s.errorList));
+    if (s.warningList.length) csvPreview.append(csvListBlock(s.warningList, 'warn'));
+    const actions = el('div', 'coin-filter');
+    if (parsed.ok) {
+      const confirm = el('button', 'coin-pill', 'Confirm import');
+      confirm.type = 'button';
+      confirm.addEventListener('click', confirmCsvImport);
+      actions.append(confirm);
+    } else {
+      csvPreview.append(el('div', 'form-error', 'No importable trades found in this file.'));
+    }
+    const cancel = el('button', 'coin-pill', parsed.ok ? 'Cancel' : 'Dismiss');
+    cancel.type = 'button';
+    cancel.addEventListener('click', () => { closeCsvPreview(); csvImportNote.textContent = ''; });
+    actions.append(cancel);
+    csvPreview.append(actions);
+    csvPreview.hidden = false;
+  }
+
+  function confirmCsvImport() {
+    if (!pendingImport) return;
+    const res = buildImportedState(state, pendingImport.parsed);
+    if (!res.ok) {
+      csvImportNote.textContent = 'Import rejected, nothing was changed (' + res.reason + ').';
+      closeCsvPreview();
+      return;
+    }
+    state = res.state;
+    persist();
+    closeCsvPreview();
+    csvImportNote.textContent = '';
+    render();
+    applyMode();
+    refreshPrices();
+  }
+
+  $('#csvImportBtn').addEventListener('click', () => csvImportFile.click());
+
+  csvImportFile.addEventListener('change', async () => {
+    const file = csvImportFile.files && csvImportFile.files[0];
+    csvImportFile.value = '';
+    if (!file) return;
+    closeCsvPreview();
+    csvImportNote.textContent = '';
+    let text;
+    try { text = await file.text(); }
+    catch (err) { csvImportNote.textContent = 'Could not read that file: ' + err.message; return; }
+    const format = ImportCore.detectCsvFormat(text);
+    if (format === 'unknown') {
+      csvImportNote.textContent = 'Unrecognised CSV format. Export a trade history from Luno, VALR or Binance and try again.';
+      return;
+    }
+    const parsed = ImportCore.parseExchangeCsv(text, format, state.coins);
+    pendingImport = { format, parsed };
+    renderCsvPreview(format, parsed);
   });
 
   // ---------- custom coin search ----------
@@ -2133,7 +3350,7 @@ const LedgerCore = (() => {
     rateRow.append(sel);
     calc.append(rateRow);
     calc.append(mk('Estimated CGT (rebates not applied)', fmtZAR(row.estTax), 'total'));
-    calc.append(el('p', 'tax-disclaimer', 'Informational estimate from your local ledger only — capital treatment, FIFO basis, rebates not applied, swaps/spends/gifts not tracked. Not tax advice; confirm with a SARS-registered practitioner and keep records 5 years.'));
+    calc.append(el('p', 'tax-disclaimer', 'Informational estimate from your local ledger only — capital treatment, FIFO basis, rebates not applied. Swaps, spends and gifts are tracked from your ledger (CSV imports are not live-synced from exchanges). Not tax advice; confirm with a SARS-registered practitioner and keep records 5 years.'));
   }
 
   $('#exportTaxCsv').addEventListener('click', () => {
@@ -2151,6 +3368,7 @@ const LedgerCore = (() => {
       lines.push([r.year, r.net.toFixed(2), r.exclusionApplied.toFixed(2), r.carryApplied.toFixed(2), r.taxableGain.toFixed(2), r.estTax.toFixed(2)].join(','));
     }
     downloadText(lines.join('\n') + '\n', 'text/csv', 'crypto-tax-report-' + todayStamp() + '.csv');
+    commitExportStamp(BackupCore.stampExport(state, Date.now()));
   });
 
   $('#exportTaxJson').addEventListener('click', () => {
@@ -2163,6 +3381,81 @@ const LedgerCore = (() => {
       marginalRate,
       years: data.rows,
     }, null, 2), 'application/json', 'crypto-tax-report-' + todayStamp() + '.json');
+    commitExportStamp(BackupCore.stampExport(state, Date.now()));
+  });
+
+  // ---------- collapsible sections + jump links (open state: sessionStorage only) ----------
+  const UI_OPEN_KEY = 'crypto-dashboard.ui.open';
+  const collapsibles = document.querySelectorAll('details[data-collapse-key]');
+
+  const readOpenState = () => {
+    try {
+      const parsed = JSON.parse(sessionStorage.getItem(UI_OPEN_KEY) || '{}');
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (err) { return {}; }
+  };
+  const writeOpenState = () => {
+    const open = {};
+    collapsibles.forEach((d) => { open[d.dataset.collapseKey] = d.open; });
+    try { sessionStorage.setItem(UI_OPEN_KEY, JSON.stringify(open)); } catch (err) { /* storage unavailable: skip */ }
+  };
+
+  const savedOpen = readOpenState();
+  collapsibles.forEach((d) => {
+    d.open = savedOpen[d.dataset.collapseKey] === true;
+    d.addEventListener('toggle', writeOpenState);
+  });
+
+  // Open a collapsed section (no-op for plain sections) before scrolling/focusing into it.
+  function openSection(node) {
+    if (node && node.tagName === 'DETAILS' && !node.open) node.open = true;
+  }
+
+  function focusAddForm() {
+    const section = $('#addSection');
+    openSection(section);
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('#f-coin').focus({ preventScroll: true });
+  }
+  $('#addPill').addEventListener('click', focusAddForm);
+
+  document.querySelector('.topbar-nav').addEventListener('click', (e) => {
+    const link = e.target.closest('a[href^="#"]');
+    if (!link) return;
+    const target = document.getElementById(link.getAttribute('href').slice(1));
+    if (!target) return;
+    e.preventDefault();
+    openSection(target);
+    // #marketSection is display:contents on wide screens (no box to scroll to): use its first card.
+    const scrollTarget = getComputedStyle(target).display === 'contents' ? target.querySelector('.market-card') : target;
+    scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // ---------- keyboard shortcuts (ignored while typing in a field) ----------
+  document.addEventListener('keydown', (e) => {
+    const it = ShortcutCore.intent(e);
+    if (!it) return;
+    e.preventDefault();
+    if (it.action === 'add') { focusAddForm(); return; }
+    if (it.action === 'export') { $('#exportJson').click(); return; }
+    // pills: [All coins, ...coins in order]
+    const pills = $('#coinFilter').querySelectorAll('button');
+    const pill = pills[it.index + 1];
+    if (pill) pill.click();
+  });
+
+  // ---------- print: tax report expands even if collapsed on screen ----------
+  $('#printTax').addEventListener('click', () => window.print());
+  let taxWasOpen = null;
+  window.addEventListener('beforeprint', () => {
+    const tax = $('#taxSection');
+    taxWasOpen = tax.open;
+    tax.open = true;
+  });
+  window.addEventListener('afterprint', () => {
+    if (taxWasOpen === null) return;
+    $('#taxSection').open = taxWasOpen;
+    taxWasOpen = null;
   });
 
   // ---------- reveal on scroll ----------
@@ -2179,6 +3472,7 @@ const LedgerCore = (() => {
 
   // ---------- init ----------
   boot();
+  renderBackupNudge();
   applyMode();
   syncFormCoin();
   $('#f-datetime').value = nowLocalInput();
