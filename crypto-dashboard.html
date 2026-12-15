@@ -915,6 +915,10 @@
   @media (max-width: 900px) {
     .tax-grid { grid-template-columns: 1fr; }
   }
+
+  /* tax card spacing: consistent rhythm between content and the export row */
+  #taxSection .tax-grid + .coin-filter { margin-top: 18px; }
+  #taxSection [aria-label="Tax report exports"] { margin-bottom: 0; }
 </style>
 </head>
 <body>
@@ -2582,9 +2586,11 @@ const LedgerCore = (() => {
 
     const data = taxData();
     if (!data || data.rows.length === 0) {
+      yearsWrap.style.display = 'none';
       note.textContent = 'No disposals recorded yet — sells you log appear here with FIFO base cost and the SA CGT computation.';
       return;
     }
+    yearsWrap.style.display = '';
 
     const years = data.rows.map((r) => r.year);
     if (!taxYearSel || !years.includes(taxYearSel)) taxYearSel = years[years.length - 1];
