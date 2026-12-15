@@ -1146,7 +1146,7 @@ const LedgerCore = (() => {
     }
 
     if (s.basis != null) {
-      sub.append(el('span', 'sep', '·'), el('span', null, `basis ${fmtZAR(s.basis)} incl. fees`));
+      sub.append(el('span', 'sep', '·'), el('span', null, `break-even ${fmtZAR(s.basis)} incl. fees`));
     }
   }
 
@@ -1187,7 +1187,7 @@ const LedgerCore = (() => {
       const avgCell = el('div');
       avgCell.append(el('span', 'label', 'Avg price'));
       avgCell.append(el('span', 'value num', s.headline != null ? fmtZAR(s.headline) : '—'));
-      if (s.basis != null) avgCell.append(el('span', 'basis num', `basis ${fmtZAR(s.basis)} (incl. fees)`));
+      if (s.basis != null) avgCell.append(el('span', 'basis num', `break-even ${fmtZAR(s.basis)} (incl. fees)`));
       grid3.append(avgCell);
 
       const liveCell = el('div');
