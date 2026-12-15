@@ -5,717 +5,44 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Personal crypto average purchase price tracker with live prices. Single file, stored locally.">
 <title>Crypto — Average Purchase Price</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23f7931a'/%3E%3Ctext x='50' y='70' font-size='62' text-anchor='middle' fill='black' font-family='sans-serif' font-weight='bold'%3E%E2%82%BF%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23ff9f0a'/%3E%3Ctext x='50' y='70' font-size='62' text-anchor='middle' fill='black' font-family='sans-serif' font-weight='bold'%3E%E2%82%BF%3C/text%3E%3C/svg%3E">
 <script>document.documentElement.classList.add('js');</script>
 <style>
+  /* ============ korea_hkg design language — "if Apple had a crypto UI" ============
+     Pure black + color washes, flat glass cards (fill + hairline, no shadows),
+     huge tight display type, uppercase micro-eyebrows, Apple system accents,
+     pill capsules, signature easing cubic-bezier(.22,.9,.24,1), staggered
+     fade-up reveals, press-scale feedback. Behavior hooks (classes/ids) preserved. */
   :root {
-    /* rev 5: matte black / matte gold */
-    --bg: #0a0a0b;
-    --card: #141414;
-    --card-hover: #1b1b1b;
-    --line: rgba(212, 175, 55, 0.14);
-    --ink: #f5f5f7;
-    --ink-soft: #a1a1a6;
-    --ink-faint: #86868b;
-    --gold: #d4af37;
-    --gold-hover: #e0c04a;
-    --gold-ring: rgba(212, 175, 55, 0.45);
+    --bg: #000;
+    --fg: #f5f5f7;
+    --muted: #8e8e93;
+    --card: rgba(255, 255, 255, 0.07);
+    --card-hover: rgba(255, 255, 255, 0.10);
+    --card-border: rgba(255, 255, 255, 0.11);
+    --hairline: rgba(255, 255, 255, 0.06);
+    --ease: cubic-bezier(0.22, 0.9, 0.24, 1);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+    --blue: #2997ff;
+    --blue-deep: #0a84ff;
     --green: #30d158;
-    --red: #ff453a;
-    --amber: #f7931a;
-    --radius-lg: 28px;
-    --radius-md: 18px;
+    --red: #ff375f;
+    --orange: #ff9f0a;
+    --purple: #7b6cff;
+    --radius: 22px;
   }
 
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font);
     background: var(--bg);
-    color: var(--ink);
+    color: var(--fg);
     -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
+    -webkit-text-size-adjust: 100%;
   }
 
-  .num { font-variant-numeric: tabular-nums; }
-  .pos { color: var(--green); }
-  .neg { color: var(--red); }
-
-  /* ---------- Coin badge ---------- */
-  .badge {
-    display: inline-grid;
-    place-items: center;
-    min-width: 26px;
-    height: 26px;
-    padding: 0 7px;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0;
-    flex: none;
-  }
-
-  .badge.long { font-size: 9px; letter-spacing: 0.03em; }
-
-  /* ---------- Hero ---------- */
-  .hero {
-    position: relative;
-    background: var(--bg);
-    text-align: center;
-    padding: clamp(90px, 16vh, 160px) 24px clamp(100px, 16vh, 160px);
-    overflow: hidden;
-  }
-
-  .hero .glow {
-    position: absolute;
-    left: 50%;
-    top: -30%;
-    width: min(920px, 140vw);
-    height: min(920px, 140vw);
-    transform: translateX(-50%);
-    background: radial-gradient(closest-side, rgba(212, 175, 55, 0.16), rgba(212, 175, 55, 0.05) 55%, transparent 75%);
-    pointer-events: none;
-    animation: breathe 9s ease-in-out infinite alternate;
-  }
-
-  @keyframes breathe {
-    from { opacity: 0.65; transform: translateX(-50%) scale(1); }
-    to   { opacity: 1;    transform: translateX(-50%) scale(1.12); }
-  }
-
-  .hero-inner { position: relative; }
-
-  .eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    font-size: 0.95rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--gold);
-  }
-
-  .hero-price {
-    margin-top: 22px;
-    font-size: clamp(3.2rem, 11vw, 7.5rem);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.05;
-    background: linear-gradient(180deg, #ffffff 30%, var(--gold) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  .hero-price .unit {
-    font-size: 0.32em;
-    font-weight: 600;
-    letter-spacing: 0;
-    -webkit-text-fill-color: #86868b;
-  }
-
-  .hero-sub {
-    margin-top: 26px;
-    font-size: clamp(1rem, 2.3vw, 1.3rem);
-    font-weight: 500;
-    color: var(--ink-soft);
-  }
-
-  .hero-sub .sep { color: #48484a; margin: 0 6px; }
-
-  .hero .eyebrow, .hero-price, .hero-sub {
-    animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  }
-  .hero-price { animation-delay: 0.08s; }
-  .hero-sub   { animation-delay: 0.2s; }
-
-  @keyframes rise {
-    from { opacity: 0; transform: translateY(28px); }
-    to   { opacity: 1; transform: none; }
-  }
-
-  /* ---------- Stats band ---------- */
-  .stats {
-    max-width: 1080px;
-    margin: 0 auto;
-    padding: clamp(56px, 8vw, 88px) 24px 8px;
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 18px;
-  }
-
-  .stat {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    padding: 30px 24px;
-    text-align: center;
-    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s ease;
-  }
-
-  .stat:hover { transform: translateY(-4px); background: var(--card-hover); }
-
-  .stat .value {
-    font-size: clamp(1.45rem, 3vw, 2rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-
-  .stat .label {
-    margin-top: 8px;
-    font-size: 0.9rem;
-    color: var(--ink-soft);
-  }
-
-  /* ---------- Sections ---------- */
-  section.block {
-    max-width: 960px;
-    margin: 0 auto;
-    padding: clamp(64px, 9vw, 100px) 24px 0;
-  }
-
-  .section-head { text-align: center; margin-bottom: 40px; }
-
-  .section-head h2 {
-    font-size: clamp(1.9rem, 4.5vw, 2.7rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-
-  .section-head p {
-    margin-top: 10px;
-    font-size: 1.05rem;
-    color: var(--ink-soft);
-  }
-
-  /* ---------- Holdings cards ---------- */
-  .holdings {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 18px;
-  }
-
-  .hold-card {
-    font: inherit;
-    color: inherit;
-    text-align: left;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    padding: 24px;
-    cursor: pointer;
-    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s ease, border-color 0.3s ease;
-  }
-
-  .hold-card:hover { transform: translateY(-3px); background: var(--card-hover); }
-
-  .hold-card.selected {
-    border-color: var(--gold);
-    box-shadow: 0 0 0 1px var(--gold), 0 8px 32px rgba(212, 175, 55, 0.15);
-  }
-
-  .hold-card:focus-visible { outline: 2px solid var(--gold-ring); outline-offset: 3px; }
-
-  .hold-top {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 18px;
-  }
-
-  .hold-name { font-size: 1.05rem; font-weight: 600; }
-
-  .hold-held {
-    margin-left: auto;
-    font-size: 0.9rem;
-    color: var(--ink-soft);
-    white-space: nowrap;
-  }
-
-  .hold-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-  }
-
-  .hold-grid .label {
-    display: block;
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--ink-faint);
-    margin-bottom: 4px;
-  }
-
-  .hold-grid .value { display: block; font-size: 0.98rem; font-weight: 600; }
-  .hold-grid .sub   { display: block; margin-top: 2px; font-size: 0.78rem; }
-  /* Distinct class (not .sub) so it never overrides the .pos/.neg tone rules. */
-  .hold-grid .basis { display: block; margin-top: 2px; font-size: 0.78rem; color: var(--ink-faint); }
-
-  /* ---------- Coin filter pills ---------- */
-  .coin-filter { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 28px; }
-
-  .coin-pill {
-    border: 1px solid var(--line);
-    background: var(--card);
-    color: var(--ink-soft);
-    font: inherit;
-    font-size: 0.9rem;
-    font-weight: 500;
-    padding: 8px 18px;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-  }
-
-  .coin-pill:hover { background: var(--card-hover); color: var(--ink); }
-  .coin-pill:focus-visible { outline: 2px solid var(--gold-ring); outline-offset: 2px; }
-  .coin-pill.selected { background: var(--gold); border-color: var(--gold); color: #000; }
-
-  /* ---------- Buy rows ---------- */
-  .buy-list { list-style: none; }
-
-  .buy-row {
-    display: grid;
-    grid-template-columns: minmax(170px, 1.35fr) repeat(3, minmax(110px, 1fr)) auto auto;
-    gap: 12px 22px;
-    align-items: center;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    padding: 24px 28px;
-    margin-bottom: 14px;
-    transition: background 0.3s ease, transform 0.3s ease;
-  }
-
-  .buy-row:hover { background: var(--card-hover); transform: translateY(-2px); }
-
-  .buy-row.flash { animation: flash 1.4s ease; }
-
-  @keyframes flash {
-    0%   { background: rgba(212, 175, 55, 0.14); border-color: rgba(212, 175, 55, 0.5); }
-    100% { background: var(--card); }
-  }
-
-  .buy-date { display: block; font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em; }
-  .buy-time { display: block; margin-top: 3px; font-size: 0.9rem; color: var(--ink-faint); }
-
-  .metric .label {
-    display: block;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--ink-faint);
-    margin-bottom: 4px;
-  }
-
-  .metric .value { display: block; font-size: 1.02rem; font-weight: 600; }
-  .metric .sub   { display: block; margin-top: 3px; font-size: 0.82rem; color: var(--ink-faint); }
-
-  .remove {
-    justify-self: end;
-    border: none;
-    background: transparent;
-    color: var(--ink-soft);
-    font: inherit;
-    font-size: 0.9rem;
-    font-weight: 500;
-    padding: 8px 14px;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: background 0.2s ease, color 0.2s ease;
-  }
-
-  .remove:hover { background: rgba(255, 69, 58, 0.15); color: var(--red); }
-  .remove:focus-visible { outline: 2px solid var(--gold-ring); outline-offset: 2px; }
-
-  .edit {
-    justify-self: end;
-    border: none;
-    background: transparent;
-    color: var(--ink-soft);
-    font: inherit;
-    font-size: 0.9rem;
-    font-weight: 500;
-    padding: 8px 14px;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: background 0.2s ease, color 0.2s ease;
-  }
-
-  .edit:hover { background: rgba(212, 175, 55, 0.12); color: var(--gold-hover); }
-  .edit:focus-visible { outline: 2px solid var(--gold-ring); outline-offset: 2px; }
-
-  .empty {
-    text-align: center;
-    color: var(--ink-soft);
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    padding: 44px 24px;
-  }
-
-  /* ---------- Add form ---------- */
-  .add-section { max-width: 660px; }
-
-  .form-card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    padding: clamp(28px, 5vw, 44px);
-  }
-
-  .form-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-  }
-
-  .field label {
-    display: block;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--ink-soft);
-    margin-bottom: 8px;
-  }
-
-  .field input, .field select {
-    width: 100%;
-    font: inherit;
-    font-size: 1rem;
-    color: var(--ink);
-    background: #1e1e1e;
-    border: 1px solid #333;
-    border-radius: 14px;
-    padding: 13px 16px;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .field input:focus, .field select:focus {
-    outline: none;
-    border-color: var(--gold);
-    box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.22);
-  }
-
-  .field input::placeholder { color: #6f6f6f; }
-  .field input[type="datetime-local"] { color-scheme: dark; }
-
-  .form-preview {
-    margin: 24px 0 20px;
-    text-align: center;
-    font-size: 1rem;
-    color: var(--ink-soft);
-  }
-
-  .form-error {
-    margin-bottom: 14px;
-    text-align: center;
-    font-size: 0.92rem;
-    color: var(--red);
-    min-height: 1.2em;
-  }
-
-  .btn-primary {
-    display: block;
-    width: 100%;
-    border: none;
-    background: var(--gold);
-    color: #000;
-    font: inherit;
-    font-size: 1.05rem;
-    font-weight: 500;
-    padding: 15px 28px;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: background 0.2s ease, transform 0.15s ease;
-  }
-
-  .btn-primary:hover { background: var(--gold-hover); }
-  .btn-primary:active { transform: scale(0.985); }
-  .btn-primary:focus-visible { outline: 3px solid var(--gold-ring); outline-offset: 3px; }
-  .mode-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #1e1e1e; border-radius: 14px; padding: 4px; margin-bottom: 20px; }
-  .mode-btn { border: none; background: transparent; color: var(--ink-soft); font: inherit; font-size: 0.95rem; font-weight: 600; padding: 10px; border-radius: 10px; cursor: pointer; }
-  .mode-btn.selected { background: var(--gold); color: #000; }
-  .mode-btn[disabled] { opacity: 0.5; cursor: default; }
-  .btn-cancel { display: none; width: 100%; margin-top: 10px; border: none; background: transparent; color: var(--ink-soft); font: inherit; font-size: 1rem; font-weight: 500; padding: 12px; border-radius: 999px; cursor: pointer; }
-  .btn-cancel.show { display: block; }
-  .btn-cancel:hover { color: var(--ink); }
-
-  /* ---------- Footer ---------- */
-  footer {
-    max-width: 660px;
-    margin: 0 auto;
-    padding: clamp(64px, 9vw, 96px) 24px 72px;
-    text-align: center;
-    color: var(--ink-faint);
-    font-size: 0.88rem;
-    line-height: 1.7;
-  }
-
-  footer .meta { margin-top: 6px; }
-
-  .link-btn {
-    border: none;
-    background: transparent;
-    color: var(--gold);
-    font: inherit;
-    font-size: 0.88rem;
-    font-weight: 500;
-    cursor: pointer;
-    padding: 2px 6px;
-    border-radius: 8px;
-  }
-
-  .link-btn:hover { text-decoration: underline; }
-  .link-btn:focus-visible { outline: 2px solid var(--gold-ring); outline-offset: 2px; }
-  .link-btn[disabled] { color: var(--ink-faint); cursor: default; text-decoration: none; }
-
-  /* ---------- Footer stale indicator ---------- */
-  .stale { color: var(--amber); font-weight: 600; }
-
-  /* ---------- Custom coin search ---------- */
-  .search-row { display: flex; gap: 12px; }
-
-  .search-row input[type="search"] {
-    flex: 1;
-    min-width: 0;
-    font: inherit;
-    font-size: 1rem;
-    color: var(--ink);
-    background: #1e1e1e;
-    border: 1px solid #333;
-    border-radius: 14px;
-    padding: 13px 16px;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  .search-row input[type="search"]:focus {
-    outline: none;
-    border-color: var(--gold);
-    box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.22);
-  }
-
-  .search-row input[type="search"]::placeholder { color: #6f6f6f; }
-  .search-row .btn-primary { width: auto; flex: none; padding: 13px 26px; }
-
-  .search-results { list-style: none; margin-top: 16px; display: grid; gap: 8px; }
-
-  .search-result {
-    width: 100%;
-    text-align: left;
-    font: inherit;
-    font-size: 0.98rem;
-    color: var(--ink);
-    background: #1e1e1e;
-    border: 1px solid #333;
-    border-radius: 12px;
-    padding: 12px 16px;
-    cursor: pointer;
-    transition: background 0.2s ease;
-  }
-
-  .search-result:hover { background: #2a2a2a; }
-  .search-result:focus-visible { outline: 2px solid var(--gold-ring); outline-offset: 2px; }
-
-  .custom-coin-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 14px;
-    padding: 6px 8px 6px 16px;
-    background: #1e1e1e;
-    border: 1px solid #333;
-    border-radius: 12px;
-  }
-
-  .custom-coin-name { font-size: 0.98rem; font-weight: 600; }
-
-  /* ---------- Reveal on scroll (gated behind .js so no-JS shows everything) ---------- */
-  .js .reveal {
-    opacity: 0;
-    transform: translateY(26px);
-    transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .js .reveal.in { opacity: 1; transform: none; }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation: none !important;
-      transition: none !important;
-    }
-    .js .reveal { opacity: 1; transform: none; }
-  }
-
-  /* ---------- Banner (storage/migration notices) ---------- */
-  .banner { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50;
-    background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px;
-    max-width: 560px; font-size: 0.95rem; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
-  .banner.error { border-color: var(--red); }
-  .banner.warn { border-color: var(--amber); }
-  .banner button { margin: 10px 8px 0 0; }
-
-  /* ---------- Market panel (rev 5: sparkline + donut + mood) ---------- */
-  .market-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
-  }
-
-  .market-card {
-    display: flex;
-    flex-direction: column;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    padding: 24px;
-  }
-
-  .market-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-
-  .market-head h3 { font-size: 1.05rem; font-weight: 600; }
-
-  .market-change { font-size: 0.95rem; font-weight: 600; color: var(--ink-soft); }
-
-  .market-canvas { width: 100%; height: 150px; display: block; }
-  .donut-canvas { height: 160px; }
-  .gauge-canvas { height: 110px; }
-
-  .donut-legend { list-style: none; margin-top: 14px; display: grid; gap: 8px; }
-  .donut-legend li { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
-  .donut-legend .lg-name { font-weight: 600; }
-  .donut-legend .lg-val { margin-left: auto; color: var(--ink-soft); }
-
-  .mood-readout { text-align: center; margin-top: 4px; }
-  .mood-value { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; color: var(--gold); }
-  .mood-class { font-size: 0.95rem; color: var(--ink-soft); margin-top: 2px; min-height: 1.2em; }
-
-  .mood-metrics {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-top: 16px;
-    padding-top: 16px;
-    border-top: 1px solid var(--line);
-  }
-
-  .mood-metric .label {
-    display: block;
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--ink-faint);
-    margin-bottom: 4px;
-  }
-
-  .mood-metric .value { display: block; font-size: 1rem; font-weight: 600; }
-
-  .market-note {
-    margin-top: auto;
-    padding-top: 10px;
-    font-size: 0.85rem;
-    color: var(--ink-faint);
-    min-height: 1.2em;
-  }
-
-  /* ---------- Responsive ---------- */
-  @media (max-width: 860px) {
-    .stats { grid-template-columns: repeat(2, 1fr); }
-    .market-grid { grid-template-columns: 1fr; }
-  }
-
-  @media (max-width: 720px) {
-    .buy-row { grid-template-columns: 1fr 1fr; padding: 22px; }
-    .buy-when { grid-column: 1 / -1; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
-    .remove { justify-self: start; grid-column: 1 / -1; padding-left: 0; }
-  }
-
-  @media (max-width: 480px) {
-    .stats { grid-template-columns: 1fr 1fr; gap: 12px; }
-    .stat { padding: 22px 14px; }
-    .form-grid { grid-template-columns: 1fr; }
-  }
-  /* ---------- Task 8: side-by-side dashboard grid ---------- */
-  .topbar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 14px;
-    padding: 10px 18px; background: rgba(10, 10, 11, 0.86); backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--line); }
-  .topbar-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: -0.01em; flex: none; }
-  .topbar-pills { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start;
-    margin-bottom: 0; scrollbar-width: thin; padding: 2px 0; }
-  .topbar-refresh { flex: none; }
-
-  .dash { max-width: 1440px; margin: 0 auto; padding: 18px; display: grid; gap: 18px; grid-template-columns: 1fr; }
-  .dash > .block, .dash > .stats { max-width: none; margin: 0; padding: 0; }
-  .dash > .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 20px; }
-
-  .section-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; text-align: left; margin: 0 0 14px; }
-  .section-head h2 { font-size: 1.05rem; font-weight: 650; letter-spacing: -0.01em; }
-  .section-head p { font-size: 0.85rem; color: var(--ink-soft); margin: 0; }
-  .head-count { font-size: 0.85rem; color: var(--ink-soft); margin-left: auto; }
-
-  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-
-  .hero { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-md);
-    padding: 26px; overflow: hidden; }
-  .hero .hero-price { font-size: clamp(2.4rem, 4.2vw, 3.6rem); }
-  .hero .hero-sub { font-size: 0.95rem; }
-
-  /* flat rows inside panels (inspo: flat items inside a card) */
-  .panel .buy-row { background: transparent; border: none; border-top: 1px solid var(--line); border-radius: 0;
-    box-shadow: none; padding: 14px 4px; }
-  .panel .buy-row:first-of-type { border-top: none; }
-  .panel .buy-row:hover { background: rgba(255, 255, 255, 0.02); transform: none; }
-  .panel .hold-card { background: transparent; border: none; border-bottom: 1px solid var(--line); border-radius: 0; }
-  .panel .hold-card:last-of-type { border-bottom: none; }
-  .panel .hold-card.selected { background: rgba(212, 175, 55, 0.10); box-shadow: inset 0 0 0 1px var(--gold); }
-
-  @media (max-width: 1199px) {
-    .market-grid { grid-template-columns: 1fr; }
-  }
-
-  @media (min-width: 1200px) {
-    .dash { grid-template-columns: repeat(12, 1fr); }
-    .dash > .hero { grid-column: span 5; }
-    .dash > .stats { grid-column: span 4; }
-    #marketSection, #marketSection .market-grid { display: contents; }
-    .g-mood { grid-column: span 3; }
-    .g-spark { grid-column: span 7; }
-    .g-donut { grid-column: span 5; }
-    #holdingsSection { grid-column: span 4; }
-    #buysSection { grid-column: span 8; }
-    #addSection { grid-column: span 6; }
-    #taxSection { grid-column: 1 / -1; }
-    .util-column { grid-column: span 6; grid-template-rows: 1fr 1fr; }
-  }
-  /* ---------- Task 9: liquid glass material pass ---------- */
-  :root {
-    --glass: rgba(255, 255, 255, 0.07);
-    --glass-strong: rgba(255, 255, 255, 0.10);
-    --glass-border: rgba(255, 255, 255, 0.12);
-    --glass-highlight: rgba(255, 255, 255, 0.22);
-    --gold-luminous: #f0c14b;
-    --text-primary: rgba(255, 255, 255, 0.92);
-    --text-secondary: rgba(255, 255, 255, 0.45);
-    --blur: 32px;
-    --radius: 24px;
-  }
-
-  /* atmosphere: charcoal mesh with a warm gold bloom + faint grain.
-     Fixed-position layer (not background-attachment) so the mesh covers the
-     viewport in real scroll AND in full-page captures. */
-  body { background: #0a0908; }
-
+  /* per-section color washes over pure black (korea slide gradients) */
   body::before {
     content: "";
     position: fixed;
@@ -723,203 +50,335 @@
     z-index: -1;
     pointer-events: none;
     background:
-      radial-gradient(1100px 750px at 88% -12%, rgba(240, 193, 75, 0.10), transparent 62%),
-      radial-gradient(900px 700px at -12% 32%, rgba(140, 105, 50, 0.07), transparent 60%),
-      linear-gradient(165deg, #161618 0%, #0c0c0d 48%, #0a0908 100%);
+      radial-gradient(90vmax 70vmax at 0% 0%, rgba(123, 108, 255, 0.10), transparent 60%),
+      radial-gradient(90vmax 70vmax at 100% 100%, rgba(41, 151, 255, 0.08), transparent 60%),
+      radial-gradient(70vmax 50vmax at 50% 120%, rgba(255, 159, 10, 0.05), transparent 60%);
   }
 
-  body::after {
-    content: "";
+  .num { font-variant-numeric: tabular-nums; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .glow { display: none; }
+
+  /* ---------- top bar: full-width blurred bar (korea chrome) ---------- */
+  .topbar {
     position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    opacity: 0.04;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+    top: 0; left: 0; right: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px max(20px, env(safe-area-inset-left, 0px)) 14px max(20px, env(safe-area-inset-right, 0px));
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid var(--hairline);
   }
+  .topbar-brand { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; flex: none; }
+  .topbar-pills { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .topbar-pills::-webkit-scrollbar { display: none; }
+  .topbar-refresh { flex: none; }
 
-  /* glass surface recipe: translucent fill, blur, hairline, specular rim, diffuse shadow */
-  .panel, .dash > .panel, .market-card, .form-card, .shelf, .topbar {
-    background: var(--glass);
-    -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
-    backdrop-filter: blur(var(--blur)) saturate(140%);
-    border: 1px solid var(--glass-border);
+  /* ---------- grid ---------- */
+  .dash { max-width: 1440px; margin: 0 auto; padding: 76px 18px 18px; display: grid; gap: 14px; grid-template-columns: 1fr; }
+  .block { max-width: none; margin: 0; padding: 0; }
+
+  /* ---------- flat glass cards: fill + hairline, no shadow, no blur ---------- */
+  .panel, .market-card, .form-card, .shelf {
+    background: var(--card);
+    border: 1px solid var(--card-border);
     border-radius: var(--radius);
-    box-shadow:
-      inset 0 1px 0 var(--glass-highlight),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.35),
-      0 18px 50px rgba(0, 0, 0, 0.45);
   }
+  .panel, .market-card, .form-card { padding: 20px; }
 
-  /* Row-1 shelf: one continuous glass slab, three panes, thin internal dividers */
+  /* Row-1 shelf: one slab, three panes, hairline dividers */
   .shelf { display: grid; grid-template-columns: 5fr 4fr 3fr; padding: 6px; }
   .shelf > * { padding: 24px; min-width: 0; }
-  .shelf > * + * { border-left: 1px solid var(--glass-border); }
+  .shelf > * + * { border-left: 1px solid var(--card-border); }
   .shelf .hero, .shelf .stats .stat, .shelf .mood-pane {
     background: transparent;
     border: none;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
     border-radius: 0;
   }
   .shelf .hero { padding: 24px; }
 
-  /* floating glass capsule top bar */
-  .topbar {
-    position: sticky;
-    top: 10px;
-    margin: 10px auto 0;
-    width: calc(100% - 36px);
-    max-width: 1440px;
-    border-radius: 16px;
-    padding: 10px 16px;
+  /* ---------- typography: huge tight display type, micro-eyebrows ---------- */
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--muted);
   }
-
-  /* typography: near-white values, faint labels, gold reserved for the hero figure */
-  .stat .value, .hold-grid .value, .metric .value, .mood-value { color: var(--text-primary); }
-  .stat .label, .section-head p, .metric .label, .market-note, .eyebrow { color: var(--text-secondary); }
   .hero-price {
-    background: linear-gradient(180deg, #ffffff 35%, var(--gold-luminous) 100%);
+    margin-top: 14px;
+    font-size: clamp(44px, 5.4vw, 76px);
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    line-height: 0.95;
+    background: linear-gradient(100deg, #ffffff 30%, #79b7ff 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
+  .hero-price .unit { font-size: 0.36em; font-weight: 600; letter-spacing: -0.01em; -webkit-text-fill-color: var(--muted); }
+  .hero-sub { margin-top: 14px; font-size: 14px; font-weight: 500; color: var(--muted); line-height: 1.4; }
+  .hero-sub .sep { color: rgba(255, 255, 255, 0.22); margin: 0 6px; }
 
-  /* gold as light: frosted inactive pills, luminous gold glass active */
-  .coin-pill {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--glass-border);
-    color: var(--text-secondary);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-  }
-  .coin-pill.selected, .coin-pill[aria-pressed="true"] {
-    background: linear-gradient(180deg, rgba(240, 193, 75, 0.38), rgba(240, 193, 75, 0.16));
-    border-color: rgba(240, 193, 75, 0.55);
-    color: var(--text-primary);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 18px rgba(240, 193, 75, 0.22);
-  }
+  .section-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 16px; }
+  .section-head h2 { font-size: clamp(22px, 2.6vw, 30px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+  .section-head p { font-size: 13px; color: var(--muted); }
+  .head-count { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-left: auto; }
 
-  .btn-primary {
-    background: linear-gradient(180deg, #f6cf6b, #d9a83c);
-    color: #141414;
-    border: none;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 26px rgba(240, 193, 75, 0.28);
-  }
-  .btn-primary:hover { background: linear-gradient(180deg, #ffdb80, #e6b449); }
+  .market-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .market-head h3 { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .market-change { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .market-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .tax-bnb { color: var(--orange); font-size: 12px; }
 
-  /* recessed glass segment for Buy/Sell */
-  .mode-toggle {
-    background: rgba(0, 0, 0, 0.35);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.5);
-  }
-  .mode-btn.selected {
-    background: linear-gradient(180deg, #f6cf6b, #d9a83c);
-    color: #141414;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 16px rgba(240, 193, 75, 0.3);
-  }
+  /* ---------- stats ---------- */
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .stat { padding: 0; }
+  .stat .value { font-size: clamp(22px, 2.2vw, 30px); font-weight: 700; letter-spacing: -0.03em; }
+  .stat .label { margin-top: 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 
-  /* inset wells for inputs */
-  .field input, .field select, .search-row input[type="search"] {
-    background: rgba(0, 0, 0, 0.35);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
-  }
-  .field input:focus, .field select:focus, .search-row input[type="search"]:focus {
-    border-color: rgba(240, 193, 75, 0.5);
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(240, 193, 75, 0.15);
-  }
-
-  /* holdings selection: soft fill + left light bar, no thick gold frame */
-  .panel .hold-card.selected {
-    background: rgba(255, 255, 255, 0.06);
-    border: none;
-    box-shadow: inset 2px 0 0 var(--gold-luminous);
-  }
-
-  /* badges as gold glass, not flat mustard */
+  /* ---------- badges & pills ---------- */
   .badge {
-    background: linear-gradient(180deg, rgba(240, 193, 75, 0.4), rgba(240, 193, 75, 0.18));
-    border: 1px solid rgba(240, 193, 75, 0.5);
-    color: #f6cf6b;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    display: inline-grid; place-items: center;
+    min-width: 26px; height: 26px; padding: 0 7px;
+    border-radius: 9px; font-size: 12px; font-weight: 700;
   }
+  .badge.long { font-size: 9px; letter-spacing: 0.03em; }
+  .coin-pill {
+    border: 1px solid var(--card-border);
+    background: var(--card);
+    color: var(--fg);
+    border-radius: 999px;
+    padding: 0.55em 1.1em;
+    font: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.3s var(--ease), border-color 0.3s var(--ease), transform 0.3s var(--ease);
+  }
+  .coin-pill:hover { background: var(--card-hover); }
+  .coin-pill:active { transform: scale(0.98); }
+  .coin-pill.selected, .coin-pill[aria-pressed="true"] {
+    background: rgba(41, 151, 255, 0.18);
+    border-color: rgba(41, 151, 255, 0.38);
+    color: var(--blue);
+  }
+  .coin-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  #toolsSection .coin-filter { margin-bottom: 0; }
 
-  /* charts etched into the glass */
-  .market-canvas { opacity: 0.75; }
+  /* ---------- holdings & tx rows: flat inside cards ---------- */
+  .holdings { display: grid; gap: 8px; }
+  .hold-card {
+    display: block; width: 100%; text-align: left; font: inherit; color: inherit;
+    background: transparent; border: none; border-radius: 14px;
+    padding: 14px 16px; cursor: pointer;
+    transition: background 0.3s var(--ease);
+  }
+  .hold-card:hover { background: var(--card-hover); }
+  .hold-card.selected { background: rgba(255, 255, 255, 0.06); box-shadow: inset 2px 0 0 var(--blue); }
+  .hold-top { display: flex; align-items: center; gap: 10px; }
+  .hold-name { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .hold-held { margin-left: auto; font-size: 13px; color: var(--muted); }
+  .hold-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .hold-grid .label, .metric .label {
+    display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
+  }
+  .hold-grid .value, .metric .value { display: block; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .hold-grid .sub, .metric .sub { display: block; margin-top: 3px; font-size: 11px; color: var(--muted); }
+  .hold-grid .basis, .hold-grid .sub.basis { color: var(--muted); }
 
-  /* hover: brightness lift + 1-2px translate */
-  .panel, .market-card, .form-card, .stat, .hold-card, .buy-row, .coin-pill, .mode-btn {
-    transition: transform 0.25s ease, filter 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+  .buy-list { list-style: none; }
+  .buy-row {
+    display: grid; grid-template-columns: minmax(150px, 1.2fr) repeat(3, minmax(100px, 1fr)) auto auto;
+    gap: 10px 18px; align-items: center;
+    padding: 14px 4px;
+    border-top: 1px solid var(--hairline);
+    transition: background 0.3s var(--ease);
   }
-  .panel:hover, .market-card:hover, .form-card:hover { transform: translateY(-2px); filter: brightness(1.05); }
+  .buy-row:first-child { border-top: none; }
+  .buy-row:hover { background: rgba(255, 255, 255, 0.03); }
+  .buy-row.flash { animation: flash 1.4s var(--ease); }
+  @keyframes flash { 0% { background: rgba(41, 151, 255, 0.14); } 100% { background: transparent; } }
+  .buy-date { display: block; font-size: 14px; font-weight: 600; }
+  .buy-time { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+  .edit, .remove {
+    border: none; background: transparent; font: inherit; font-size: 13px; font-weight: 500;
+    cursor: pointer; padding: 6px 10px; border-radius: 999px;
+    transition: background 0.3s var(--ease), color 0.3s var(--ease);
+  }
+  .edit { color: var(--blue); }
+  .edit:hover { background: rgba(41, 151, 255, 0.14); }
+  .remove { color: var(--muted); }
+  .remove:hover { background: rgba(255, 55, 95, 0.14); color: var(--red); }
+  .empty { text-align: center; color: var(--muted); padding: 24px; font-size: 14px; }
 
-  /* refresh shimmer while pressed */
-  @keyframes glass-shimmer {
-    from { background-position: -200% 0, 0 0; }
-    to { background-position: 200% 0, 0 0; }
-  }
-  .topbar-refresh:active {
-    background-image:
-      linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%),
-      linear-gradient(rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.05));
-    background-size: 200% 100%, 100% 100%;
-    animation: glass-shimmer 0.6s ease;
-  }
+  /* ---------- market panel ---------- */
+  .market-card { display: flex; flex-direction: column; }
+  .market-canvas { width: 100%; height: 150px; display: block; }
+  .donut-canvas { height: 160px; }
+  .gauge-canvas { height: 110px; }
+  .donut-legend { list-style: none; margin-top: 12px; display: grid; gap: 8px; }
+  .donut-legend li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .donut-legend .lg-name { font-weight: 600; }
+  .donut-legend .lg-val { margin-left: auto; color: var(--muted); }
+  .mood-readout { text-align: center; margin-top: 4px; }
+  .mood-value { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; }
+  .mood-class { font-size: 13px; color: var(--muted); margin-top: 2px; min-height: 1.2em; }
+  .mood-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hairline); }
+  .mood-metric .label { display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .mood-metric .value { display: block; font-size: 15px; font-weight: 600; }
 
-  /* reveals: fade + blur settle, no big slide-ups */
-  .js .reveal {
-    opacity: 0;
-    filter: blur(6px);
-    transform: none;
-    transition: opacity 0.6s ease, filter 0.6s ease;
+  /* ---------- forms ---------- */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .field label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .field input, .field select {
+    width: 100%; font: inherit; font-size: 15px; color: var(--fg);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    transition: border-color 0.3s var(--ease), box-shadow 0.3s var(--ease);
   }
-  .js .reveal.in { opacity: 1; filter: blur(0); }
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: rgba(41, 151, 255, 0.5);
+    box-shadow: 0 0 0 3px rgba(41, 151, 255, 0.18);
+  }
+  .field input::placeholder { color: rgba(255, 255, 255, 0.28); }
+  .field input[type="datetime-local"] { color-scheme: dark; }
+  .mode-toggle {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    background: rgba(28, 28, 30, 0.72);
+    border: 1px solid var(--card-border);
+    border-radius: 999px; padding: 4px; margin-bottom: 18px;
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  }
+  .mode-btn {
+    border: none; background: transparent; color: var(--muted);
+    font: inherit; font-size: 14px; font-weight: 600;
+    padding: 9px; border-radius: 999px; cursor: pointer;
+    transition: background 0.3s var(--ease), color 0.3s var(--ease);
+  }
+  .mode-btn.selected { background: rgba(255, 255, 255, 0.14); color: var(--fg); }
+  .btn-primary {
+    display: block; width: 100%;
+    border: none; border-radius: 999px;
+    background: linear-gradient(180deg, #409cff, #0a84ff);
+    color: #fff; font: inherit; font-size: 15px; font-weight: 600;
+    padding: 14px; cursor: pointer;
+    transition: filter 0.3s var(--ease), transform 0.3s var(--ease);
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-cancel { display: none; width: 100%; margin-top: 8px; border: none; background: transparent; color: var(--muted); font: inherit; font-size: 14px; padding: 10px; border-radius: 999px; cursor: pointer; }
+  .btn-cancel.show { display: block; }
+  .btn-cancel:hover { color: var(--fg); }
+  .form-preview { margin: 16px 0 12px; text-align: center; font-size: 13px; color: var(--muted); }
+  .form-error { margin-bottom: 10px; text-align: center; font-size: 13px; color: var(--red); min-height: 1.2em; }
 
-  .quiet { font-size: 0.8rem; color: var(--text-secondary); }
+  /* ---------- coin search & custom coins ---------- */
+  .search-row { display: flex; gap: 10px; }
+  .search-row input[type="search"] {
+    flex: 1; font: inherit; font-size: 15px; color: var(--fg);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--card-border); border-radius: 14px; padding: 12px 14px;
+  }
+  .search-row input[type="search"]:focus { outline: none; border-color: rgba(41, 151, 255, 0.5); box-shadow: 0 0 0 3px rgba(41, 151, 255, 0.18); }
+  .search-row input::placeholder { color: rgba(255, 255, 255, 0.28); }
+  .search-row .btn-primary { width: auto; flex: none; padding: 12px 24px; }
+  .search-results { list-style: none; margin-top: 12px; display: grid; gap: 8px; }
+  .search-result {
+    width: 100%; text-align: left; font: inherit; font-size: 14px; color: var(--fg);
+    background: var(--card); border: 1px solid var(--card-border); border-radius: 14px;
+    padding: 11px 14px; cursor: pointer; transition: background 0.3s var(--ease);
+  }
+  .search-result:hover { background: var(--card-hover); }
+  .custom-coin-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-top: 10px; padding: 6px 8px 6px 14px;
+    background: var(--card); border: 1px solid var(--card-border); border-radius: 14px;
+  }
+  .custom-coin-name { font-size: 14px; font-weight: 600; }
+  .link-btn { border: none; background: transparent; color: var(--blue); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; padding: 6px 10px; border-radius: 999px; }
+  .link-btn:hover { text-decoration: underline; }
 
-  /* grid shelf placement at desktop */
-  @media (min-width: 1200px) {
-    .shelf { grid-column: 1 / -1; }
-  }
-  @media (max-width: 1199px) {
-    .shelf { grid-template-columns: 1fr; }
-    .shelf > * + * { border-left: none; border-top: 1px solid var(--glass-border); }
-  }
-
-  /* contrast fallback when backdrop-filter is unsupported */
-  @supports not ((backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px))) {
-    .panel, .dash > .panel, .market-card, .form-card, .shelf, .topbar { background: rgba(20, 20, 20, 0.85); }
-  }
-  /* ---------- Task 10/11: tax report layout + right utility column ---------- */
+  /* ---------- tax ---------- */
   .tax-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 18px; }
-  .tax-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .tax-table { width: 100%; border-collapse: collapse; font-size: 13px; }
   .tax-table th {
-    text-align: left; font-size: 0.68rem; letter-spacing: 0.07em; text-transform: uppercase;
-    color: var(--text-secondary); font-weight: 600; padding: 8px 10px;
-    border-bottom: 1px solid var(--glass-border);
+    text-align: left; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--card-border);
   }
-  .tax-table td { padding: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
-  .tax-table th.num, .tax-table td.num { text-align: right; }
-  .tax-calc { display: grid; gap: 10px; align-content: start; }
-  .tax-row { display: flex; justify-content: space-between; gap: 12px; font-size: 0.95rem; }
-  .tax-row .k { color: var(--text-secondary); }
-  .tax-row.total { border-top: 1px solid var(--glass-border); padding-top: 10px; font-weight: 700; }
-  .tax-disclaimer { font-size: 0.78rem; color: var(--text-secondary); border-top: 1px solid var(--glass-border); padding-top: 10px; }
-  .tax-bnb { font-size: 0.85rem; color: var(--amber); }
+  .tax-table td { padding: 10px; border-bottom: 1px solid var(--hairline); }
+  .tax-table th.num, .tax-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tax-calc { display: grid; gap: 9px; align-content: start; }
+  .tax-row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+  .tax-row .k { color: var(--muted); }
+  .tax-row.total { border-top: 1px solid var(--card-border); padding-top: 10px; font-weight: 700; }
+  .tax-disclaimer { font-size: 11px; color: var(--muted); border-top: 1px solid var(--hairline); padding-top: 10px; line-height: 1.5; }
   #taxRate { width: auto; padding: 6px 10px; border-radius: 10px; }
-  .util-column { display: grid; gap: 18px; }
+  #taxSection .tax-grid + .coin-filter { margin-top: 16px; }
+  #taxSection [aria-label="Tax report exports"] { margin-bottom: 0; }
 
+  /* ---------- utilities column ---------- */
+  .util-column { display: grid; gap: 14px; }
+
+  /* ---------- footer & banner ---------- */
+  footer { max-width: 720px; margin: 0 auto; padding: 40px 24px 56px; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.6; }
+  .banner {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50;
+    background: rgba(28, 28, 30, 0.85);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--card-border); border-radius: 18px;
+    padding: 14px 18px; max-width: 560px; font-size: 13px;
+  }
+  .banner.error { border-color: rgba(255, 55, 95, 0.45); }
+  .banner.warn { border-color: rgba(255, 159, 10, 0.45); }
+  .banner button { margin: 10px 8px 0 0; }
+  .stale { color: var(--orange); }
+
+  /* ---------- reveals: fade + rise, signature easing, staggered ---------- */
+  .js .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.8s var(--ease), transform 0.9s var(--ease); }
+  .js .reveal.in { opacity: 1; transform: none; }
+  .shelf > .reveal:nth-child(2) { transition-delay: 0.08s; }
+  .shelf > .reveal:nth-child(3) { transition-delay: 0.16s; }
+  .stats .reveal:nth-child(2) { transition-delay: 0.06s; }
+  .stats .reveal:nth-child(3) { transition-delay: 0.12s; }
+  .stats .reveal:nth-child(4) { transition-delay: 0.18s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .js .reveal { opacity: 1; transform: none; }
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 1199px) {
+    .market-grid { grid-template-columns: 1fr; }
+    .shelf { grid-template-columns: 1fr; }
+    .shelf > * + * { border-left: none; border-top: 1px solid var(--card-border); }
+  }
+  @media (min-width: 1200px) {
+    .dash { grid-template-columns: repeat(12, 1fr); }
+    .shelf { grid-column: 1 / -1; }
+    #marketSection, #marketSection .market-grid { display: contents; }
+    .g-spark { grid-column: span 7; }
+    .g-donut { grid-column: span 5; }
+    #holdingsSection { grid-column: span 4; }
+    #buysSection { grid-column: span 8; }
+    #taxSection { grid-column: 1 / -1; }
+    #addSection { grid-column: span 6; }
+    .util-column { grid-column: span 6; grid-template-rows: 1fr 1fr; }
+  }
   @media (max-width: 900px) {
     .tax-grid { grid-template-columns: 1fr; }
   }
-
-  /* tax card spacing: consistent rhythm between content and the export row */
-  #taxSection .tax-grid + .coin-filter { margin-top: 18px; }
-  #taxSection [aria-label="Tax report exports"] { margin-bottom: 0; }
-</style>
+  @media (max-width: 720px) {
+    .buy-row { grid-template-columns: 1fr 1fr; }
+    .buy-when { grid-column: 1 / -1; border-bottom: 1px solid var(--hairline); padding-bottom: 10px; }
+    .form-grid { grid-template-columns: 1fr; }
+  }</style>
 </head>
 <body>
 
@@ -1484,12 +943,12 @@ const LedgerCore = (() => {
   const GLOBAL_URL = 'https://api.coingecko.com/api/v3/global';
 
   const BUILTIN_COINS = {
-    BTC:  { id: 'bitcoin',  name: 'Bitcoin',  sym: '₿',    color: '#f7931a', fg: '#000' },
-    ETH:  { id: 'ethereum', name: 'Ethereum', sym: 'Ξ',    color: '#8499f0', fg: '#000' },
-    SOL:  { id: 'solana',   name: 'Solana',   sym: 'SOL',  color: '#14f195', fg: '#000' },
-    XRP:  { id: 'ripple',   name: 'XRP',      sym: 'XRP',  color: '#4f83cc', fg: '#fff' },
-    ADA:  { id: 'cardano',  name: 'Cardano',  sym: 'ADA',  color: '#2a5ada', fg: '#fff' },
-    DOGE: { id: 'dogecoin', name: 'Dogecoin', sym: 'DOGE', color: '#c2a633', fg: '#000' },
+    BTC:  { id: 'bitcoin',  name: 'Bitcoin',  sym: '₿',    color: '#ff9f0a', fg: '#000' },
+    ETH:  { id: 'ethereum', name: 'Ethereum', sym: 'Ξ',    color: '#7b6cff', fg: '#fff' },
+    SOL:  { id: 'solana',   name: 'Solana',   sym: 'SOL',  color: '#bf5af2', fg: '#000' },
+    XRP:  { id: 'ripple',   name: 'XRP',      sym: 'XRP',  color: '#2997ff', fg: '#fff' },
+    ADA:  { id: 'cardano',  name: 'Cardano',  sym: 'ADA',  color: '#5ac8fa', fg: '#000' },
+    DOGE: { id: 'dogecoin', name: 'Dogecoin', sym: 'DOGE', color: '#ffd60a', fg: '#000' },
   };
 
   // Your two BTC buys, exactly as recorded, in v2 tx shape (design doc §Storage).
@@ -1906,9 +1365,13 @@ const LedgerCore = (() => {
   }
 
   // ---------- market panel (rev 5: sparkline + donut + mood) ----------
-  const GOLD = '#d4af37';
-  // Monochrome gold ramp for donut slices, light -> dark.
-  const GOLD_RAMP = ['#f0d98c', '#e3c55e', '#d4af37', '#b3922c', '#8f7422', '#6b5619'];
+  // Apple-system accent language (korea_hkg look): vivid accents, per-coin colors.
+  const COIN_RAMP = ['#ff9f0a', '#2997ff', '#bf5af2', '#30d158', '#ff375f', '#5ac8fa'];
+  const coinColor = (coinKey, i) => {
+    const meta = coinMeta(coinKey);
+    return (meta && meta.color) || COIN_RAMP[i % COIN_RAMP.length];
+  };
+  const fngColor = (v) => (v == null ? '#8e8e93' : v <= 24 ? '#ff375f' : v <= 44 ? '#ff9f0a' : v <= 54 ? '#8e8e93' : '#30d158');
   // Session cache: CoinGecko id -> { points: number[], fetchedAt: Date }.
   // Keyed by coin id (not registry key) so a coin's series survives registry
   // reshuffles; failures are never cached (the next trigger retries).
@@ -1973,8 +1436,7 @@ const LedgerCore = (() => {
       const angle = (s.pct / 100) * Math.PI * 2;
       ctx.beginPath();
       ctx.arc(cx, cy, r, start, start + angle);
-      ctx.strokeStyle = GOLD_RAMP[Math.min(GOLD_RAMP.length - 1,
-        Math.round((i * (GOLD_RAMP.length - 1)) / Math.max(1, slices.length - 1)))];
+      ctx.strokeStyle = coinColor(s.coin, i);
       ctx.lineWidth = lw;
       ctx.stroke();
       start += angle;
@@ -1990,14 +1452,14 @@ const LedgerCore = (() => {
     if (r <= 0) return;
     ctx.lineCap = 'round';
     ctx.lineWidth = lw;
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.15)'; // track
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)'; // track
     ctx.beginPath();
     ctx.arc(cx, cy, r, Math.PI, Math.PI * 2);
     ctx.stroke();
     if (value == null) return;
     const frac = Math.min(100, Math.max(0, value)) / 100;
     if (frac <= 0) return;
-    ctx.strokeStyle = GOLD;
+    ctx.strokeStyle = fngColor(value);
     ctx.beginPath();
     ctx.arc(cx, cy, r, Math.PI, Math.PI + frac * Math.PI);
     ctx.stroke();
@@ -2043,7 +1505,7 @@ const LedgerCore = (() => {
     if (!entry || entry.points.length < 2) {
       changeEl.textContent = '—';
       changeEl.classList.remove('pos', 'neg');
-      drawSparkline($('#sparkCanvas'), [], GOLD); // clears the canvas
+      drawSparkline($('#sparkCanvas'), [], coinColor(coin, 0)); // clears the canvas
       noteEl.textContent = entry
         ? 'Not enough data for a 30-day trend.'
         : (guards.chart ? 'Fetching 30-day trend…' : 'Trend unavailable — switch coins or reload to retry.');
@@ -2061,7 +1523,7 @@ const LedgerCore = (() => {
       changeEl.classList.toggle('pos', pct >= 0);
       changeEl.classList.toggle('neg', pct < 0);
     }
-    drawSparkline($('#sparkCanvas'), pts, GOLD);
+    drawSparkline($('#sparkCanvas'), pts, coinColor(coin, 0));
     noteEl.textContent = `30-day ZAR trend · ${coin}`;
   }
 
