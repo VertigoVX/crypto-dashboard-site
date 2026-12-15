@@ -695,8 +695,8 @@
     #holdingsSection { grid-column: span 4; }
     #buysSection { grid-column: span 8; }
     #addSection { grid-column: span 6; }
-    #coinsSection { grid-column: span 3; align-self: start; }
-    #toolsSection { grid-column: span 3; align-self: start; }
+    #taxSection { grid-column: 1 / -1; }
+    .util-column { grid-column: span 6; grid-template-rows: 1fr 1fr; }
   }
   /* ---------- Task 9: liquid glass material pass ---------- */
   :root {
@@ -893,6 +893,28 @@
   @supports not ((backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px))) {
     .panel, .dash > .panel, .market-card, .form-card, .shelf, .topbar { background: rgba(20, 20, 20, 0.85); }
   }
+  /* ---------- Task 10/11: tax report layout + right utility column ---------- */
+  .tax-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 18px; }
+  .tax-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .tax-table th {
+    text-align: left; font-size: 0.68rem; letter-spacing: 0.07em; text-transform: uppercase;
+    color: var(--text-secondary); font-weight: 600; padding: 8px 10px;
+    border-bottom: 1px solid var(--glass-border);
+  }
+  .tax-table td { padding: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+  .tax-table th.num, .tax-table td.num { text-align: right; }
+  .tax-calc { display: grid; gap: 10px; align-content: start; }
+  .tax-row { display: flex; justify-content: space-between; gap: 12px; font-size: 0.95rem; }
+  .tax-row .k { color: var(--text-secondary); }
+  .tax-row.total { border-top: 1px solid var(--glass-border); padding-top: 10px; font-weight: 700; }
+  .tax-disclaimer { font-size: 0.78rem; color: var(--text-secondary); border-top: 1px solid var(--glass-border); padding-top: 10px; }
+  .tax-bnb { font-size: 0.85rem; color: var(--amber); }
+  #taxRate { width: auto; padding: 6px 10px; border-radius: 10px; }
+  .util-column { display: grid; gap: 18px; }
+
+  @media (max-width: 900px) {
+    .tax-grid { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -989,6 +1011,25 @@
     <ul class="buy-list" id="buyList"></ul>
   </section>
 
+  <section class="block panel" id="taxSection" aria-label="Tax report">
+    <div class="section-head reveal">
+      <h2>Tax report</h2>
+      <p>South Africa CGT estimate · FIFO cost basis · SA tax year (1 Mar – 28/29 Feb) · from this ledger only — not tax advice.</p>
+    </div>
+    <div class="coin-filter reveal" id="taxYears" role="group" aria-label="Tax year"></div>
+    <div class="tax-grid">
+      <div class="tax-table-wrap">
+        <table class="tax-table" id="taxTable"></table>
+        <p class="market-note" id="taxNote"></p>
+      </div>
+      <div class="tax-calc" id="taxCalc"></div>
+    </div>
+    <div class="coin-filter" role="group" aria-label="Tax report exports">
+      <button type="button" id="exportTaxCsv" class="coin-pill" title="Your report only — no exchange sync">Export tax CSV</button>
+      <button type="button" id="exportTaxJson" class="coin-pill" title="Your report only — no exchange sync">Export tax JSON</button>
+    </div>
+  </section>
+
   <section class="block add-section" id="addSection" aria-label="Add a buy">
     <div class="section-head reveal">
       <h2 id="formTitle">Add a buy</h2>
@@ -1028,6 +1069,7 @@
     </form>
   </section>
 
+  <div class="util-column">
   <section class="block" id="coinsSection" aria-label="Custom coins">
     <div class="section-head reveal">
       <h2>Add a coin</h2>
@@ -1056,6 +1098,7 @@
       <input type="file" id="importFile" accept="application/json" hidden>
     </div>
   </section>
+  </div>
 </main>
 
 <footer>
@@ -1318,9 +1361,107 @@ const LedgerCore = (() => {
   const canRemoveCoin = (key, txList) =>
     txList.some((t) => t.coin === key) ? { ok: false, reason: 'referenced' } : { ok: true };
 
+  // ---------- Tax layer (South Africa CGT, FIFO) — owner-locked 2026-12-15 ----------
+  // Locks: (1) sell fees drain FIFO lots as qty + fee (same economic shape as the
+  // average-cost replay); proceeds stay net ZAR, fee coins add no proceeds.
+  // (2) lot unit cost = buy.zar / buy.qty (received) — fees embedded in what was paid.
+  // (3) bed-and-breakfast losses stay in the sums; flags are informational only.
+  // Floats are acceptable here: estimate/display layer, not the BigInt ledger core.
+  const SA_EXCLUSION = 40000;
+  const SA_INCLUSION = 0.4;
+  const UNIT_EPS = 1e-12;
+
+  function saTaxYear(iso) {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const y = d.getFullYear();
+    const start = d.getMonth() >= 2 ? y : y - 1; // SA tax year: 1 Mar – 28/29 Feb
+    return start + '/' + String((start + 1) % 100).padStart(2, '0');
+  }
+
+  function fifoDisposals(txList) {
+    const lots = {};
+    const disposals = [];
+    for (const { t } of sortTx(txList)) {
+      const q = parseDecimal(t.qty);
+      const f = parseDecimal(t.fee ?? 0);
+      const z = parseDecimal(t.zar);
+      if (!q.ok || !f.ok || !z.ok) return { ok: false, reason: 'parse' };
+      const queue = (lots[t.coin] ||= []);
+      if (t.type === 'buy') {
+        queue.push({ units: q.value, unitCost: z.value / q.value });
+        continue;
+      }
+      let need = q.value + f.value; // lock 1: fee coins drain lots too
+      let base = 0;
+      let shortfall = 0;
+      while (need > UNIT_EPS) {
+        if (queue.length && queue[0].units <= UNIT_EPS) { queue.shift(); continue; }
+        const lot = queue[0];
+        if (!lot) { shortfall = need; break; }
+        const take = Math.min(lot.units, need);
+        base += take * lot.unitCost;
+        lot.units -= take;
+        need -= take;
+      }
+      while (queue.length && queue[0].units <= UNIT_EPS) queue.shift();
+      disposals.push({
+        txId: t.id, datetime: t.datetime, coin: t.coin, year: saTaxYear(t.datetime),
+        qty: q.value, fee: f.value, proceeds: z.value, baseCost: base,
+        gain: z.value - base, shortfall: shortfall > UNIT_EPS,
+      });
+    }
+    return { ok: true, disposals };
+  }
+
+  function bnbFlags(txList, disposals) {
+    const buys = txList.filter((t) => t.type === 'buy');
+    const flags = [];
+    for (const d of disposals) {
+      if (d.gain >= 0) continue;
+      const t0 = new Date(d.datetime).getTime();
+      const hit = buys.some((b) => {
+        if (b.coin !== d.coin) return false;
+        const t1 = new Date(b.datetime).getTime();
+        return t1 > t0 && t1 <= t0 + 45 * 86400000;
+      });
+      if (hit) flags.push(d.txId);
+    }
+    return flags;
+  }
+
+  function cgtByYear(disposals, marginalRate) {
+    const byYear = {};
+    for (const d of disposals) (byYear[d.year] ||= []).push(d);
+    const rows = [];
+    let carry = 0;
+    for (const year of Object.keys(byYear).sort()) {
+      const list = byYear[year];
+      const net = list.reduce((s, d) => s + d.gain, 0);
+      let exclusionApplied = 0, afterExcl = 0, carryApplied = 0, taxableGain = 0;
+      if (net > 0) {
+        exclusionApplied = Math.min(SA_EXCLUSION, net);
+        afterExcl = net - exclusionApplied;
+        carryApplied = Math.min(carry, afterExcl);
+        taxableGain = (afterExcl - carryApplied) * SA_INCLUSION;
+        carry -= carryApplied;
+      } else {
+        carry += -net;
+      }
+      rows.push({
+        year, disposals: list,
+        proceeds: list.reduce((s, d) => s + d.proceeds, 0),
+        baseCost: list.reduce((s, d) => s + d.baseCost, 0),
+        net, exclusionApplied, carryApplied, carryOut: carry,
+        taxableGain, estTax: taxableGain * (Number(marginalRate) || 0),
+      });
+    }
+    return rows;
+  }
+
   globalThis.LedgerCore = { parseDecimal, validDatetime, replay, statsFor, priceStats,
     portfolio, validateState, buildCsv, migrateV1, parseStored, addCoinFromSearch, canRemoveCoin,
-    donutData };
+    donutData, saTaxYear, fifoDisposals, bnbFlags, cgtByYear, SA_EXCLUSION, SA_INCLUSION };
   return globalThis.LedgerCore;
 })();
 /* LEDGER CORE END */
@@ -1718,6 +1859,7 @@ const LedgerCore = (() => {
     renderMarket(byCoin, held);
     renderFilter(byCoin);
     renderBuys(byCoin);
+    renderTax();
     renderFooter();
     renderCustomCoins();
   };
@@ -2409,6 +2551,150 @@ const LedgerCore = (() => {
   $('#coinSearchBtn').addEventListener('click', () => {
     clearTimeout(searchTimer);
     fetchSearch(searchInput.value);
+  });
+
+  // ---------- tax report (SA CGT, FIFO) ----------
+  const PREFS_KEY = 'crypto-dashboard.prefs.v1';
+  const RATE_OPTIONS = [0.18, 0.26, 0.31, 0.36, 0.39, 0.41, 0.45];
+  let prefs = {};
+  try { prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {}; } catch { prefs = {}; }
+  let marginalRate = Number.isFinite(prefs.marginalRate) ? prefs.marginalRate : 0.3;
+  let taxYearSel = null;
+
+  const savePrefs = () => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* session-only */ } };
+
+  function taxData() {
+    const d = LedgerCore.fifoDisposals(state.tx);
+    if (!d.ok) return null;
+    return { rows: LedgerCore.cgtByYear(d.disposals, marginalRate), flags: LedgerCore.bnbFlags(state.tx, d.disposals) };
+  }
+
+  function renderTax() {
+    const yearsWrap = $('#taxYears');
+    const table = $('#taxTable');
+    const calc = $('#taxCalc');
+    const note = $('#taxNote');
+    table.textContent = '';
+    calc.textContent = '';
+    note.textContent = '';
+    note.className = 'market-note';
+    yearsWrap.textContent = '';
+
+    const data = taxData();
+    if (!data || data.rows.length === 0) {
+      note.textContent = 'No disposals recorded yet — sells you log appear here with FIFO base cost and the SA CGT computation.';
+      return;
+    }
+
+    const years = data.rows.map((r) => r.year);
+    if (!taxYearSel || !years.includes(taxYearSel)) taxYearSel = years[years.length - 1];
+    for (const y of years) {
+      const b = el('button', 'coin-pill' + (y === taxYearSel ? ' selected' : ''), y);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', y === taxYearSel ? 'true' : 'false');
+      b.addEventListener('click', () => { taxYearSel = y; renderTax(); });
+      yearsWrap.append(b);
+    }
+
+    const row = data.rows.find((r) => r.year === taxYearSel);
+
+    const thead = el('thead');
+    const htr = el('tr');
+    for (const [label, num] of [['Date', false], ['Coin', false], ['Sold', true], ['Fee', true], ['Proceeds', true], ['Base cost', true], ['Gain / loss', true]]) {
+      htr.append(el('th', num ? 'num' : null, label));
+    }
+    thead.append(htr);
+    table.append(thead);
+    const tbody = el('tbody');
+    for (const d of row.disposals) {
+      const { date } = dateParts(d.datetime);
+      const tr = el('tr');
+      tr.append(el('td', null, date));
+      tr.append(el('td', null, d.coin));
+      tr.append(el('td', 'num', fmtBTC(d.qty)));
+      tr.append(el('td', 'num', d.fee ? fmtBTC(d.fee) : '—'));
+      tr.append(el('td', 'num', fmtZAR(d.proceeds)));
+      tr.append(el('td', 'num', fmtZAR(d.baseCost)));
+      const g = el('td', 'num', fmtSigned(d.gain));
+      g.classList.toggle('pos', d.gain > 0);
+      g.classList.toggle('neg', d.gain < 0);
+      tr.append(g);
+      tbody.append(tr);
+    }
+    table.append(tbody);
+
+    const notes = ['Fee coins drain FIFO lots in addition to sold qty; proceeds are net ZAR received.'];
+    if (row.disposals.some((d) => d.shortfall)) notes.push('Warning: a sell exceeds recorded lots for its coin — check imports.');
+    const bnb = data.flags.filter((id) => row.disposals.some((d) => d.txId === id));
+    if (bnb.length) {
+      notes.push('Bed-and-breakfast rule: ' + bnb.length + ' loss disposal(s) repurchased in the same coin within 45 days — SARS may disregard the loss (warning only).');
+      note.className = 'tax-bnb';
+    }
+    if (row.carryApplied > 0) notes.push('Includes ' + fmtZAR(row.carryApplied) + ' carried forward from prior years.');
+    note.textContent = notes.join(' ');
+
+    const mk = (k, v, cls) => {
+      const r = el('div', 'tax-row' + (cls ? ' ' + cls : ''));
+      r.append(el('span', 'k', k));
+      r.append(el('span', 'num', v));
+      return r;
+    };
+    calc.append(mk('Net capital gain', fmtSigned(row.net)));
+    calc.append(mk('Less annual exclusion (R40,000)', '-' + fmtZAR(row.exclusionApplied)));
+    calc.append(mk('Less carried-forward losses', '-' + fmtZAR(row.carryApplied)));
+    calc.append(mk('After exclusions', fmtZAR(Math.max(0, row.net - row.exclusionApplied - row.carryApplied))));
+    calc.append(mk('× 40% inclusion = taxable gain', fmtZAR(row.taxableGain), 'total'));
+
+    const rateRow = el('div', 'tax-row');
+    rateRow.append(el('span', 'k', 'Marginal rate'));
+    const sel = el('select');
+    sel.id = 'taxRate';
+    const options = RATE_OPTIONS.some((r) => Math.abs(r - marginalRate) < 1e-9) ? RATE_OPTIONS : RATE_OPTIONS.concat([marginalRate]);
+    for (const r of options) {
+      const o = el('option', null, Math.round(r * 100) + '%');
+      o.value = String(r);
+      if (Math.abs(r - marginalRate) < 1e-9) o.selected = true;
+      sel.append(o);
+    }
+    sel.addEventListener('change', () => {
+      marginalRate = parseFloat(sel.value);
+      prefs.marginalRate = marginalRate;
+      savePrefs();
+      renderTax();
+    });
+    rateRow.append(sel);
+    calc.append(rateRow);
+    calc.append(mk('Estimated CGT (rebates not applied)', fmtZAR(row.estTax), 'total'));
+    calc.append(el('p', 'tax-disclaimer', 'Informational estimate from your local ledger only — capital treatment, FIFO basis, rebates not applied, swaps/spends/gifts not tracked. Not tax advice; confirm with a SARS-registered practitioner and keep records 5 years.'));
+  }
+
+  $('#exportTaxCsv').addEventListener('click', () => {
+    const data = taxData();
+    if (!data) { showBanner('error', 'Tax report unavailable'); return; }
+    const lines = ['tax_year,date,coin,sold_qty,fee_coins,proceeds_zar,base_cost_zar,gain_loss_zar'];
+    for (const r of data.rows) {
+      for (const d of r.disposals) {
+        lines.push([r.year, d.datetime, d.coin, d.qty, d.fee, d.proceeds.toFixed(2), d.baseCost.toFixed(2), d.gain.toFixed(2)].join(','));
+      }
+    }
+    lines.push('');
+    lines.push('tax_year,net_gain_zar,exclusion_zar,carry_forward_zar,taxable_gain_zar,est_cgt_zar');
+    for (const r of data.rows) {
+      lines.push([r.year, r.net.toFixed(2), r.exclusionApplied.toFixed(2), r.carryApplied.toFixed(2), r.taxableGain.toFixed(2), r.estTax.toFixed(2)].join(','));
+    }
+    downloadText(lines.join('\n') + '\n', 'text/csv', 'crypto-tax-report-' + todayStamp() + '.csv');
+  });
+
+  $('#exportTaxJson').addEventListener('click', () => {
+    const data = taxData();
+    if (!data) { showBanner('error', 'Tax report unavailable'); return; }
+    downloadText(JSON.stringify({
+      generated: new Date().toISOString(),
+      jurisdiction: 'ZA',
+      basis: 'FIFO',
+      marginalRate,
+      years: data.rows,
+    }, null, 2), 'application/json', 'crypto-tax-report-' + todayStamp() + '.json');
   });
 
   // ---------- reveal on scroll ----------
