@@ -265,6 +265,18 @@
   /* ---------- market panel ---------- */
   .market-card { display: flex; flex-direction: column; }
   .market-canvas { width: 100%; height: 150px; display: block; }
+  .g-spark { position: relative; }
+  #sparkCanvas { cursor: crosshair; }
+  .spark-tip {
+    position: absolute; z-index: 5; pointer-events: none; white-space: nowrap;
+    transform: translate(-50%, calc(-100% - 12px));
+    background: rgba(8, 12, 14, 0.92); border: 1px solid rgba(45, 212, 191, 0.4);
+    border-radius: 8px; padding: 6px 10px; font-size: 12px; line-height: 1.45;
+    color: var(--fg); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  }
+  .spark-tip[hidden] { display: none; }
+  .spark-tip .tip-time { color: var(--muted); }
+  .spark-tip .tip-price { color: #2dd4bf; font-weight: 700; }
   .donut-canvas { height: 160px; }
   .gauge-canvas { height: 110px; }
   .donut-legend { list-style: none; margin-top: 12px; display: grid; gap: 8px; }
@@ -559,6 +571,7 @@
           <span class="market-change num" id="sparkChange">—</span>
         </div>
         <canvas id="sparkCanvas" class="market-canvas" role="img" aria-label="ZAR price trend for the selected coin"></canvas>
+        <div class="spark-tip" id="sparkTip" hidden aria-hidden="true"></div>
         <p class="market-note" id="sparkNote"></p>
       </article>
       <article class="market-card reveal g-donut" aria-label="Allocation by live value">
@@ -2186,7 +2199,7 @@ const ShortcutCore = (() => {
     return { ctx, w, h };
   };
 
-  function drawSparkline(canvas, points, color) {
+  function drawSparkline(canvas, points, color, hoverIdx) {
     const { ctx, w, h } = prepCanvas(canvas);
     if (!Array.isArray(points) || points.length < 2) return;
     const min = Math.min(...points);
@@ -2220,6 +2233,25 @@ const ShortcutCore = (() => {
     ctx.arc(x(points.length - 1), y(points[points.length - 1]), 3, 0, Math.PI * 2);
     ctx.fillStyle = color;
     ctx.fill();
+    // Hover crosshair + marker at the sample under the mouse.
+    if (Number.isInteger(hoverIdx) && hoverIdx >= 0 && hoverIdx < points.length) {
+      const hx = x(hoverIdx), hy = y(points[hoverIdx]);
+      ctx.strokeStyle = 'rgba(45, 212, 191, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath();
+      ctx.moveTo(hx, padY * 0.5);
+      ctx.lineTo(hx, h - padY * 0.5);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(hx, hy, 4, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = '#f5f5f7';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
     ctx.shadowBlur = 0;
   }
 
@@ -2267,8 +2299,9 @@ const ShortcutCore = (() => {
     ctx.shadowBlur = 0;
   }
 
-  // One market_chart request -> cache entry. `points` feeds the sparkline;
-  // `daily` (YYYY-MM-DD UTC -> last close of that day) feeds the equity curve.
+  // One market_chart request -> cache entry. `points` feeds the sparkline
+  // (with `times` aligned for the hover readout); `daily` (YYYY-MM-DD UTC ->
+  // last close of that day) feeds the equity curve.
   async function loadChart(id, days) {
     const res = await fetch(`${CHART_BASE_URL}/${encodeURIComponent(id)}/market_chart?vs_currency=zar&days=${days}`, { headers: { accept: 'application/json' } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -2276,7 +2309,7 @@ const ShortcutCore = (() => {
     const raw = Array.isArray(data.prices) ? data.prices.filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) : [];
     const daily = {};
     raw.slice().sort((a, b) => a[0] - b[0]).forEach(([t, v]) => { daily[new Date(t).toISOString().slice(0, 10)] = v; });
-    return { points: raw.map((p) => p[1]), daily, fetchedAt: new Date() };
+    return { points: raw.map((p) => p[1]), times: raw.map((p) => p[0]), daily, fetchedAt: new Date() };
   }
 
   async function fetchSparkline(coinKey, days) {
@@ -2308,6 +2341,8 @@ const ShortcutCore = (() => {
   }
 
   function renderSparkline(held) {
+    sparkHover = -1; // coin/range/data changed — any stale hover index is gone
+    sparkTip.hidden = true;
     if (!held) held = heldCoins(coreByCoin());
     const changeEl = $('#sparkChange'), noteEl = $('#sparkNote');
     const coin = chartCoinKey(held);
@@ -2355,6 +2390,67 @@ const ShortcutCore = (() => {
     fetchSparkline(coin, chartRangeDays); // sets guards.chart synchronously
     renderSparkline(held);     // shows the fetching note right away
   }
+
+  // ---------- sparkline hover readout ----------
+  // Mouse along the trendline shows the price (and timestamp) at that point:
+  // crosshair + dot on the canvas, DOM tooltip above the sample. Redraws only
+  // the cached series — never triggers a fetch.
+  const sparkCanvas = $('#sparkCanvas');
+  const sparkTip = $('#sparkTip');
+  const SPARK_PAD_X = 6, SPARK_PAD_Y = 10; // mirrors drawSparkline's padding
+  let sparkHover = -1; // index into the cached points; -1 = not hovering
+
+  function sparkEntry() {
+    const meta = coinMeta(chartCoinKey(heldCoins(coreByCoin())));
+    const entry = meta && meta.id ? chartCache.get(chartKey(meta.id, chartRangeDays)) : null;
+    return entry && entry.points.length >= 2 ? entry : null;
+  }
+
+  function sparkRedraw() {
+    const entry = sparkEntry();
+    drawSparkline(sparkCanvas, entry ? entry.points : [], ACCENT_COLOR, sparkHover);
+  }
+
+  function sparkShowTip(entry, i) {
+    const pts = entry.points;
+    let html = `<span class="tip-price">${fmtPrice(pts[i])}</span>`;
+    const t = entry.times && entry.times[i];
+    if (t != null) {
+      const d = new Date(t);
+      // 7d/30d windows sample hourly-ish; 90d/1y are daily closes.
+      const when = chartRangeDays <= 30
+        ? d.toLocaleString('en-ZA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+        : d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
+      html = `<span class="tip-time">${when}</span><br>${html}`;
+    }
+    sparkTip.innerHTML = html;
+    // Position over the sample: the canvas sits inside the (relative) card.
+    const w = sparkCanvas.clientWidth;
+    const hx = SPARK_PAD_X + (i / (pts.length - 1)) * (w - SPARK_PAD_X * 2);
+    const min = Math.min(...pts), max = Math.max(...pts);
+    const span = max - min || 1;
+    const h = sparkCanvas.clientHeight;
+    const hy = h - SPARK_PAD_Y - ((pts[i] - min) / span) * (h - SPARK_PAD_Y * 2);
+    sparkTip.style.left = `${Math.max(56, Math.min(w - 56, sparkCanvas.offsetLeft + hx))}px`;
+    sparkTip.style.top = `${sparkCanvas.offsetTop + hy}px`;
+    sparkTip.hidden = false;
+  }
+
+  sparkCanvas.addEventListener('mousemove', (e) => {
+    const entry = sparkEntry();
+    if (!entry) return;
+    const rect = sparkCanvas.getBoundingClientRect();
+    const n = entry.points.length;
+    const frac = (e.clientX - rect.left - SPARK_PAD_X) / (rect.width - SPARK_PAD_X * 2);
+    const i = Math.max(0, Math.min(n - 1, Math.round(frac * (n - 1))));
+    if (i !== sparkHover) { sparkHover = i; sparkRedraw(); }
+    sparkShowTip(entry, i);
+  });
+  sparkCanvas.addEventListener('mouseleave', () => {
+    sparkHover = -1;
+    sparkTip.hidden = true;
+    sparkRedraw();
+  });
 
   // ---------- equity curve (Task 7) ----------
   // Needs a daily-close series for every coin that appears in the ledger (a coin
